@@ -1,14 +1,14 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "./button";
 import { t } from "@/i18n";
 import type { ActionResult } from "@/lib/action-result";
 
 type ActionButtonProps = {
   label: string;
   accessibleLabel: string;
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary" | "ghost";
   action: () => Promise<ActionResult>;
 };
 

@@ -12,7 +12,7 @@ export function SiteHeader() {
           <Logo className="size-7" />
           <span className="max-sm:group-has-[[href='/cuenta']]/header:sr-only">{t.brand}</span>
         </Link>
-        <nav aria-label={t.nav.main} className="flex gap-5">
+        <nav aria-label={t.nav.main} className="flex gap-4 sm:gap-5">
           <Suspense fallback={<VisitorNav />}>
             <SessionNav />
           </Suspense>

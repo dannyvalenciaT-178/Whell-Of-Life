@@ -42,6 +42,7 @@ type DemoPlan = {
   vision: string;
   note?: string;
   closed?: boolean;
+  shared?: boolean;
   activities: readonly DemoActivity[];
 };
 
@@ -56,7 +57,39 @@ type DemoPerson = {
   wheels?: ReadonlyArray<readonly [daysAgo: number, scores: readonly (number | null)[]]>;
   hasTargets?: boolean;
   plans?: readonly DemoPlan[];
+  sharedWheels?: number;
+  teams?: readonly TeamName[];
+  isExtra?: boolean;
 };
+
+const TEAMS = {
+  martes: {
+    name: "Grupo de los martes",
+    description: "Nos reunimos cada dos semanas para revisar avances.",
+  },
+  taller: { name: "Taller de fin de año", description: null },
+} as const;
+
+type TeamName = keyof typeof TEAMS;
+
+const COACH = "coach@demo.test";
+
+const COMMENTS = [
+  {
+    to: "lucia@demo.test",
+    area: "salud",
+    onPlan: false,
+    daysAgo: 4,
+    body: "Subiste un punto desde la rueda anterior. ¿Qué hiciste distinto este mes?",
+  },
+  {
+    to: "lucia@demo.test",
+    area: "finanzas",
+    onPlan: true,
+    daysAgo: 2,
+    body: "Buen ritmo con el fondo. Mira si puedes empezar la libreta de gastos antes de enero.",
+  },
+] as const;
 
 const every = (days: number, count: number, values: readonly number[]) =>
   Array.from({ length: count }, (_, i) => [i * days, values[i % values.length]] as const);
@@ -64,6 +97,7 @@ const every = (days: number, count: number, values: readonly number[]) =>
 const LUCIA_PLANS: readonly DemoPlan[] = [
   {
     area: "finanzas",
+    shared: true,
     vision: "Tengo tres meses de gastos ahorrados y ninguna deuda que me quite el sueño.",
     note: "El aguinaldo ayuda, pero lo que cuenta es el hábito de cada mes.",
     activities: [
@@ -109,6 +143,7 @@ const LUCIA_PLANS: readonly DemoPlan[] = [
   },
   {
     area: "salud",
+    shared: true,
     vision: "Subo las gradas sin cansarme y duermo de corrido.",
     activities: [
       {
@@ -174,6 +209,36 @@ const LUCIA_PLANS: readonly DemoPlan[] = [
   },
 ];
 
+const TEAMMATES = [
+  ["Álvaro", "Quispe"],
+  ["Beatriz", "Salazar"],
+  ["Camila", "Ríos"],
+  ["Fernando", "Ortiz"],
+  ["Gabriela", "Flores"],
+  ["Hugo", "Montaño"],
+  ["Isabel", "Crespo"],
+  ["Jorge", "Ayala"],
+  ["Karina", "Vega"],
+  ["Luis", "Zeballos"],
+  ["Mónica", "Arce"],
+  ["Noelia", "Guzmán"],
+] as const;
+
+const wave = (person: number, area: number, wheel: number) =>
+  Math.min(10, Math.max(1, 2 + ((person * 7 + area * 5 + person * area) % 7) + wheel));
+
+const TEAMMATE_PEOPLE: readonly DemoPerson[] = TEAMMATES.map(([name, paternal], person) => ({
+  name,
+  paternal,
+  email: `integrante${person + 1}@demo.test`,
+  teams: person < 9 ? ["martes"] : ["martes", "taller"],
+  sharedWheels: 3,
+  isExtra: true,
+  wheels: [200, 110, 8 + person * 5].map(
+    (daysAgo, wheel) => [daysAgo, AREAS.map((_, area) => wave(person, area, wheel))] as const,
+  ),
+}));
+
 const PEOPLE: readonly DemoPerson[] = [
   { name: "Admin", paternal: "Demo", email: "admin@demo.test", isAdmin: true },
   {
@@ -190,6 +255,8 @@ const PEOPLE: readonly DemoPerson[] = [
     maternal: "Rojas",
     email: "lucia@demo.test",
     hasTargets: true,
+    teams: ["martes"],
+    sharedWheels: 5,
     wheels: [
       [330, [4, 5, 6, 3, 5, 3, 6, 2, 2, 5]],
       [270, [5, 5, 6, 3, 4, 4, 6, 3, 3, 5]],
@@ -206,6 +273,8 @@ const PEOPLE: readonly DemoPerson[] = [
     paternal: "Fernández",
     email: "diego@demo.test",
     hasTargets: true,
+    teams: ["martes", "taller"],
+    sharedWheels: 2,
     wheels: [
       [75, [6, 8, 4, 5, 3, 2, 4, 3, 7, 4]],
       [34, [6, 9, 3, 4, 3, 2, 4, 3, 8, 4]],
@@ -213,6 +282,7 @@ const PEOPLE: readonly DemoPerson[] = [
     plans: [
       {
         area: "familia",
+        shared: true,
         vision: "Ceno en casa y estoy presente, sin el celular.",
         activities: [
           {
@@ -238,6 +308,7 @@ const PEOPLE: readonly DemoPerson[] = [
     name: "Ximena",
     maternal: "Condori",
     email: "ximena@demo.test",
+    teams: ["martes"],
     wheels: [[3, [5, null, 6, 7, null, 4, null, 3, 5, null]]],
   },
   { name: "Rosa", paternal: "Choque", email: "nueva@demo.test" },
@@ -252,6 +323,7 @@ const PEOPLE: readonly DemoPerson[] = [
   { name: "Elena", paternal: "Aguilar", email: "elena@demo.test", status: "pending" },
   { name: "Iván", paternal: "Torrez", email: "rechazada@demo.test", status: "rejected" },
   { name: "Nadia", paternal: "Paz", email: "suspendida@demo.test", status: "suspended" },
+  ...TEAMMATE_PEOPLE,
 ];
 
 const GOAL_ABOVE = [1, 2, 1, 3, 1, 2, 1, 2, 3, 1];
@@ -264,6 +336,8 @@ export async function fillDemo(connectionString: string): Promise<{ email: strin
   try {
     await client.query("begin");
     for (const person of PEOPLE) await addPerson(client, person, password);
+    for (const key of Object.keys(TEAMS) as TeamName[]) await addTeam(client, key);
+    for (const comment of COMMENTS) await addComment(client, comment);
     await client.query("commit");
   } catch (error) {
     await client.query("rollback");
@@ -271,7 +345,7 @@ export async function fillDemo(connectionString: string): Promise<{ email: strin
   } finally {
     await client.end();
   }
-  return PEOPLE.map(({ email, status = "active", role, isAdmin, wheels, plans }) => ({
+  return PEOPLE.filter((person) => !person.isExtra).map(({ email, status = "active", role, isAdmin, wheels, plans }) => ({
     email,
     note: [
       status,
@@ -306,12 +380,14 @@ async function addPerson(client: Client, person: DemoPerson, password: string) {
     [id, status, person.role ?? "member", person.isAdmin ?? false],
   );
 
-  for (const [daysAgo, scores] of person.wheels ?? []) {
+  const wheels = person.wheels ?? [];
+  const firstShared = wheels.length - (person.sharedWheels ?? 0);
+  for (const [position, [daysAgo, scores]] of wheels.entries()) {
     const wheelId = randomUUID();
     await client.query(
-      `insert into app.wheels (id, user_id, status, taken_at, client_updated_at)
-       values ($1, $2, 'saved', now() - make_interval(days => $3), 'epoch')`,
-      [wheelId, id, daysAgo],
+      `insert into app.wheels (id, user_id, status, visibility, taken_at, client_updated_at)
+       values ($1, $2, 'saved', $4, now() - make_interval(days => $3), 'epoch')`,
+      [wheelId, id, daysAgo, position >= firstShared ? "team" : "private"],
     );
     for (const [index, score] of scores.entries()) {
       if (score === null) continue;
@@ -336,7 +412,7 @@ async function addPerson(client: Client, person: DemoPerson, password: string) {
 async function addPlan(client: Client, userId: string, plan: DemoPlan) {
   const { rows } = await client.query<{ id: string }>(
     `insert into app.area_plans
-       (user_id, area_id, source_wheel_id, vision, note, created_at, archived_at)
+       (user_id, area_id, source_wheel_id, vision, note, created_at, archived_at, visibility)
      values (
        $1, $2,
        (
@@ -344,10 +420,17 @@ async function addPlan(client: Client, userId: string, plan: DemoPlan) {
          order by abs(extract(epoch from taken_at - (now() - interval '150 days')))
          limit 1
        ),
-       $3, $4, now() - interval '150 days', case when $5 then now() - interval '20 days' end
+       $3, $4, now() - interval '150 days', case when $5 then now() - interval '20 days' end, $6
      )
      returning id`,
-    [userId, plan.area, plan.vision, plan.note ?? null, plan.closed ?? false],
+    [
+      userId,
+      plan.area,
+      plan.vision,
+      plan.note ?? null,
+      plan.closed ?? false,
+      plan.shared ? "team" : "private",
+    ],
   );
   for (const [index, activity] of plan.activities.entries()) {
     const { rows: created } = await client.query<{ id: string }>(
@@ -386,4 +469,45 @@ async function addGoal(client: Client, activityId: string, goal: DemoGoal) {
       [randomUUID(), rows[0].id, value, daysAgo, note ?? null],
     );
   }
+}
+
+async function addTeam(client: Client, key: TeamName) {
+  const { name, description } = TEAMS[key];
+  await client.query(
+    `with coach as (select id from identity.users where email = $1),
+     team as (
+       insert into app.teams (created_by, name, description, created_at)
+       select id, $2, $3, now() - interval '240 days' from coach returning id
+     )
+     insert into app.team_members (team_id, user_id, role, joined_at)
+     select team.id, u.id, case when u.email = $1 then 'coach' else 'member' end,
+            now() - interval '220 days'
+     from team, identity.users u where u.email = $1 or u.email = any ($4)`,
+    [
+      COACH,
+      name,
+      description,
+      PEOPLE.filter((person) => person.teams?.includes(key)).map((person) => person.email),
+    ],
+  );
+}
+
+async function addComment(client: Client, comment: (typeof COMMENTS)[number]) {
+  const { to, area, onPlan, daysAgo, body } = comment;
+  await client.query(
+    `insert into app.comments (id, author_id, wheel_id, area_id, area_plan_id, body, created_at)
+     select $1, coach.id,
+       case when not $5 then (
+         select id from app.wheels where user_id = person.id order by taken_at desc limit 1
+       ) end,
+       case when not $5 then $4 end,
+       case when $5 then (
+         select id from app.area_plans
+         where user_id = person.id and area_id = $4 and archived_at is null
+       ) end,
+       $6, now() - make_interval(days => $7)
+     from identity.users coach, identity.users person
+     where coach.email = $2 and person.email = $3`,
+    [randomUUID(), COACH, to, area, onPlan, body, daysAgo],
+  );
 }

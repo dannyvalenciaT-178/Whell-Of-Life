@@ -1,7 +1,7 @@
 import "server-only";
-import { desc, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { withUser } from "@/db/client";
-import { invitations, type Role, type Status } from "@/db/schema";
+import type { Role, Status } from "@/db/schema";
 
 export const PAGE_SIZE = 25;
 
@@ -54,41 +54,4 @@ export async function listAccounts(adminId: string, status: Status, cursor: Curs
     }),
   );
   return { accounts, next: rows.length > PAGE_SIZE ? accounts[accounts.length - 1] : null };
-}
-
-export type ListedInvitation = {
-  id: string;
-  email: string | null;
-  maxUses: number;
-  usedCount: number;
-  expiresAt: Date;
-  state: "valid" | "expired" | "revoked" | "used_up";
-};
-
-export async function listInvitations(adminId: string): Promise<ListedInvitation[]> {
-  const rows = await withUser(adminId, (tx) =>
-    tx
-      .select({
-        id: invitations.id,
-        email: invitations.email,
-        maxUses: invitations.maxUses,
-        usedCount: invitations.usedCount,
-        expiresAt: invitations.expiresAt,
-        revokedAt: invitations.revokedAt,
-      })
-      .from(invitations)
-      .orderBy(desc(invitations.createdAt))
-      .limit(50),
-  );
-  const now = new Date();
-  return rows.map(({ revokedAt, ...row }) => ({
-    ...row,
-    state: revokedAt
-      ? "revoked"
-      : row.expiresAt <= now
-        ? "expired"
-        : row.usedCount >= row.maxUses
-          ? "used_up"
-          : "valid",
-  }));
 }

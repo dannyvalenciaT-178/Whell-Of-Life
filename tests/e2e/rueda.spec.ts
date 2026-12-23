@@ -38,7 +38,7 @@ test("sin cuenta: de la portada a una rueda completa solo con teclado", async ({
   const reading = page.getByRole("region", { name: "Tu lectura" });
   await expect(reading).toContainText("Amigos");
   await expect(reading).toContainText("Contribución");
-  await expect(reading).toContainText("6 puntos entre tu área más baja (3) y la más alta (9).");
+  await expect(reading).toContainText("6 puntos entre el área más baja (3) y la más alta (9).");
 });
 
 test("arrastrar mueve solo el sector inicial y no hace peticiones", async ({ page }) => {

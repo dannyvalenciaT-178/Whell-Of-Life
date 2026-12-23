@@ -1,20 +1,16 @@
 "use server";
 
-import { eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
 import { withUser } from "@/db/client";
-import { invitations, ROLES } from "@/db/schema";
+import { ROLES } from "@/db/schema";
 import { getAccount } from "@/features/auth/account";
-import { createToken, hashToken } from "@/features/auth/invitation-token";
 import { t } from "@/i18n";
 import { attempt, failure, type ActionResult } from "@/lib/action-result";
 import { serverEnv } from "@/lib/env";
 import { sendMail } from "@/lib/mail";
-import { INVITATION_LIMITS } from "./limits";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 const statusSchema = z.object({
   userId: z.uuid(),
@@ -22,12 +18,6 @@ const statusSchema = z.object({
 });
 
 const roleSchema = z.object({ userId: z.uuid(), role: z.enum(ROLES) });
-
-const invitationSchema = z.object({
-  email: z.union([z.literal(""), z.email().max(254)]),
-  maxUses: z.int().min(1).max(INVITATION_LIMITS.uses),
-  days: z.int().min(1).max(INVITATION_LIMITS.days),
-});
 
 async function getAdmin() {
   const account = await getAccount();
@@ -78,48 +68,6 @@ export async function setAccountRole(input: z.input<typeof roleSchema>): Promise
   const result = await attempt(async () => {
     await withUser(admin.id, (tx) =>
       tx.execute(sql`select app.set_account_role(${userId}, ${role})`),
-    );
-    return undefined;
-  });
-  if (result.ok) refresh();
-  return result;
-}
-
-export async function createInvitation(
-  input: z.input<typeof invitationSchema>,
-): Promise<ActionResult<string>> {
-  const parsed = invitationSchema.safeParse(input);
-  if (!parsed.success) return failure("invalid");
-  const admin = await getAdmin();
-  if (!admin) return failure("not_allowed");
-
-  const { email, maxUses, days } = parsed.data;
-  const token = createToken();
-  const result = await attempt(async () => {
-    await withUser(admin.id, (tx) =>
-      tx.execute(sql`
-        insert into app.invitations (created_by, email, token_hash, max_uses, expires_at)
-        values (
-          ${admin.id}, ${email.toLowerCase() || null}, ${hashToken(token)}, ${maxUses},
-          ${new Date(Date.now() + days * DAY_MS).toISOString()}
-        )
-      `),
-    );
-    return `${serverEnv().APP_URL}/invitacion/${token}`;
-  });
-  if (result.ok) refresh();
-  return result;
-}
-
-export async function revokeInvitation(id: string): Promise<ActionResult> {
-  const parsed = z.uuid().safeParse(id);
-  if (!parsed.success) return failure("invalid");
-  const admin = await getAdmin();
-  if (!admin) return failure("not_allowed");
-
-  const result = await attempt(async () => {
-    await withUser(admin.id, (tx) =>
-      tx.update(invitations).set({ revokedAt: new Date() }).where(eq(invitations.id, parsed.data)),
     );
     return undefined;
   });

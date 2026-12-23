@@ -1,3 +1,4 @@
+import { AreaName } from "@/components/wheel/area-name";
 import { t } from "@/i18n";
 import type { AreaChange } from "../changes";
 
@@ -40,16 +41,16 @@ export function ChangesTable({ changes, beforeLabel, afterLabel }: ChangesTableP
     <table className="w-full text-sm">
       <thead>
         <tr className="border-b border-control text-left align-bottom">
-          <th scope="col" className="py-2 pr-2 font-medium">
+          <th scope="col" className="py-2 pr-1 sm:pr-2 font-medium">
             {t.history.compare.area}
           </th>
-          <th scope="col" className="px-2 py-2 text-right font-medium">
+          <th scope="col" className="px-1 py-2 sm:px-2 text-right font-medium">
             {beforeLabel}
           </th>
-          <th scope="col" className="px-2 py-2 text-right font-medium">
+          <th scope="col" className="px-1 py-2 sm:px-2 text-right font-medium">
             {afterLabel}
           </th>
-          <th scope="col" className="py-2 pl-2 text-right font-medium">
+          <th scope="col" className="py-2 pl-1 sm:pl-2 text-right font-medium">
             {t.history.compare.change}
           </th>
         </tr>
@@ -57,12 +58,12 @@ export function ChangesTable({ changes, beforeLabel, afterLabel }: ChangesTableP
       <tbody>
         {changes.map(({ area, before, after, delta }) => (
           <tr key={area.id} className="border-b border-line last:border-0">
-            <th scope="row" className="py-2 pr-2 text-left font-normal">
-              {area.name}
+            <th scope="row" className="py-2 pr-1 sm:pr-2 text-left font-normal">
+              <AreaName>{area.name}</AreaName>
             </th>
-            <td className="px-2 py-2 text-right tabular-nums">{before ?? "–"}</td>
-            <td className="px-2 py-2 text-right font-semibold tabular-nums">{after ?? "–"}</td>
-            <td className="py-2 pl-2 text-right">
+            <td className="px-1 py-2 sm:px-2 text-right tabular-nums">{before ?? "–"}</td>
+            <td className="px-1 py-2 sm:px-2 text-right font-semibold tabular-nums">{after ?? "–"}</td>
+            <td className="py-2 pl-1 sm:pl-2 text-right">
               <ChangeValue delta={delta} />
             </td>
           </tr>

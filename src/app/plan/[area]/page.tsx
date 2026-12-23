@@ -14,6 +14,9 @@ import { ClosedPlans } from "@/features/plan/components/closed-plans";
 import { ClosePlan } from "@/features/plan/components/plan-buttons";
 import { VisionForm } from "@/features/plan/components/vision-form";
 import { getAreaPlan, listClosedPlans } from "@/features/plan/queries";
+import { CommentList } from "@/features/teams/components/comment-list";
+import { Sharing } from "@/features/teams/components/sharing";
+import { getAudience, listComments } from "@/features/teams/queries";
 import { MAX_ACTIVITIES } from "@/features/plan/types";
 import { AREAS } from "@/features/wheel/areas";
 import { getScore, type Area, type WheelScores } from "@/features/wheel/types";
@@ -43,11 +46,13 @@ async function AreaPlan({ params }: Pick<Props, "params">) {
   const area = findArea((await params).area);
   if (!area) notFound();
   const account = await requireActiveAccount();
-  const [[wheel], plan, closed] = await Promise.all([
+  const [[wheel], plan, closed, audience] = await Promise.all([
     listWheels(account.id, { limit: 1 }),
     getAreaPlan(account.id, area.id),
     listClosedPlans(account.id, area.id),
+    getAudience(account.id),
   ]);
+  const comments = plan ? await listComments(account.id, { planId: plan.id }) : [];
   const activities = plan?.activities ?? [];
   const now = today();
   const text = t.plan.activities;
@@ -74,6 +79,23 @@ async function AreaPlan({ params }: Pick<Props, "params">) {
           </div>
         )}
       </header>
+
+      {plan && (audience || plan.visibility === "team") && (
+        <Card>
+          <Sharing
+            kind="plan"
+            id={plan.id}
+            shared={plan.visibility === "team"}
+            audience={audience}
+          />
+        </Card>
+      )}
+      {comments.length > 0 && (
+        <Card>
+          <h2 className="mb-4 text-xl font-semibold">{t.comments.ofCoach}</h2>
+          <CommentList comments={comments} />
+        </Card>
+      )}
 
       <Card>
         <h2 className="mb-4 text-xl font-semibold">{t.plan.vision.title}</h2>

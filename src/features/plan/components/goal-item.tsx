@@ -5,10 +5,11 @@ import { Reveal } from "@/components/ui/reveal";
 import { t } from "@/i18n";
 import { formatDay } from "@/i18n/dates";
 import { deleteGoal, deleteProgress, updateGoal } from "../actions";
-import { describeDates, describeGoal, goalPhase, periodLabel } from "../goal-text";
+import { describeDates, describeGoal, goalPhase } from "../goal-text";
 import type { GoalDetail } from "../types";
-import { ConfirmButton } from "./confirm-button";
+import { ConfirmButton } from "@/components/ui/confirm-button";
 import { GoalForm } from "./goal-form";
+import { GoalPeriods } from "./goal-periods";
 import { LogProgress } from "./log-progress";
 import { RemoveEntry } from "./remove-entry";
 
@@ -27,7 +28,7 @@ export function GoalItem({ goal, color, today, canLog }: GoalItemProps) {
         </p>
       </div>
       <ProgressBar label={t.plan.progressOf(goal.title)} percent={goal.percent} color={color} />
-      {goal.periods.length > 1 && <Periods goal={goal} color={color} />}
+      {goal.periods.length > 1 && <GoalPeriods goal={goal} color={color} />}
       {canLog && goalPhase(goal, today) !== "upcoming" && <LogProgress goal={goal} />}
       <details>
         <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-medium">
@@ -81,36 +82,11 @@ export function GoalItem({ goal, color, today, canLog }: GoalItemProps) {
             accessibleLabel={text.removeLabel(goal.title)}
             title={text.removeTitle}
             body={text.removeBody}
-            confirmLabel={t.plan.confirmRemove}
+            confirmLabel={t.form.remove}
             action={() => deleteGoal(goal.id)}
           />
         </div>
       </details>
     </li>
-  );
-}
-
-function Periods({ goal, color }: { goal: GoalDetail; color: string }) {
-  return (
-    <ol aria-label={t.plan.goals.history(goal.title)} className="flex max-w-80 gap-2">
-      {goal.periods.map((period) => (
-        <li key={period.startsOn} className="flex min-w-0 flex-1 flex-col items-center gap-1">
-          <span
-            aria-hidden="true"
-            className="flex h-10 w-full max-w-6 items-end overflow-hidden rounded-sm"
-            style={{ backgroundColor: `color-mix(in srgb, ${color} 18%, white)` }}
-          >
-            <span
-              className="w-full"
-              style={{ height: `${period.percent}%`, backgroundColor: color }}
-            />
-          </span>
-          <span className="text-xs text-muted">{periodLabel(goal.cadence, period.startsOn)}</span>
-          <span className="text-xs whitespace-nowrap tabular-nums">
-            {t.plan.percent(period.percent)}
-          </span>
-        </li>
-      ))}
-    </ol>
   );
 }

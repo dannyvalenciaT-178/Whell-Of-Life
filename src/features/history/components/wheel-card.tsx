@@ -4,13 +4,25 @@ import { AREAS } from "@/features/wheel/areas";
 import { countScored } from "@/features/wheel/types";
 import { t } from "@/i18n";
 import { formatDate } from "@/i18n/dates";
-import type { DatedWheel } from "../types";
+import { cn } from "@/lib/cn";
+import type { SavedWheel } from "../types";
 
-export function WheelCard({ wheel }: { wheel: DatedWheel }) {
+type WheelCardProps = { wheel: SavedWheel; href?: string; isCurrent?: boolean; showTag?: boolean };
+
+export function WheelCard({
+  wheel,
+  href = `/ruedas/${wheel.id}`,
+  isCurrent = false,
+  showTag = true,
+}: WheelCardProps) {
   return (
     <Link
-      href={`/ruedas/${wheel.id}`}
-      className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 hover:border-control"
+      href={href}
+      aria-current={isCurrent ? "true" : undefined}
+      className={cn(
+        "flex flex-col gap-3 rounded-2xl border bg-surface p-4",
+        isCurrent ? "border-ink" : "border-line hover:border-control",
+      )}
     >
       <svg viewBox={COMPACT_VIEWBOX} aria-hidden="true" className="w-full">
         <WheelGraphic
@@ -27,6 +39,9 @@ export function WheelCard({ wheel }: { wheel: DatedWheel }) {
         <span className="block text-sm text-muted">
           {t.progress.value(countScored(AREAS, wheel.scores), AREAS.length)}
         </span>
+        {showTag && wheel.shared && (
+          <span className="block text-sm font-medium">{t.sharing.tag}</span>
+        )}
       </span>
     </Link>
   );

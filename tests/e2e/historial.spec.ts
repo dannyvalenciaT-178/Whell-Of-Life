@@ -56,7 +56,7 @@ test("guardar dos ruedas y compararlas", async ({ page, database }) => {
   await expect(page.locator("[data-mark=desired]")).toHaveCount(2);
   await expectAccessible(page);
 
-  await page.getByRole("link", { name: "Mis ruedas" }).click();
+  await page.getByRole("link", { name: "Ruedas", exact: true }).click();
   await expect(page.getByText("Mayor mejora")).toContainText("Salud");
   await expect(page.getByRole("region", { name: "Historial" }).getByRole("link")).toHaveCount(2);
   await expect(page.getByText("Tienes una rueda en curso")).toBeHidden();

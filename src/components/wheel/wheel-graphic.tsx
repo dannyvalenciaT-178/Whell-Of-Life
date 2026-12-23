@@ -9,6 +9,7 @@ import {
   type Sector,
 } from "@/features/wheel/geometry";
 import { getScore, MAX_SCORE, type Area, type Layer, type WheelScores } from "@/features/wheel/types";
+import { t } from "@/i18n";
 
 export const WHEEL_SIZE = 400;
 export const WHEEL_VIEWBOX = `${-WHEEL_SIZE / 2} ${-WHEEL_SIZE / 2} ${WHEEL_SIZE} ${WHEEL_SIZE}`;
@@ -21,6 +22,8 @@ const INK = "#1b1b1d";
 const MUTED = "#5a5a5f";
 const RINGS = Array.from({ length: MAX_SCORE }, (_, i) => i + 1);
 
+type ScoreRange = { lowest: number; highest: number };
+
 type WheelGraphicProps = {
   areas: readonly Area[];
   scores: WheelScores;
@@ -31,6 +34,7 @@ type WheelGraphicProps = {
   selectedAreaId?: string;
   compact?: boolean;
   progress?: Readonly<Record<string, number>>;
+  ranges?: Readonly<Record<string, ScoreRange>>;
 };
 
 export function WheelGraphic({
@@ -43,6 +47,7 @@ export function WheelGraphic({
   selectedAreaId,
   compact = false,
   progress,
+  ranges,
 }: WheelGraphicProps) {
   const bandInner = progress ? PROGRESS_RING.bandInner : BAND.inner;
   const sectors = areas.map((area, index) => ({ area, sector: sectorAt(index, areas.length) }));
@@ -109,6 +114,11 @@ export function WheelGraphic({
           />
         ))}
 
+      {ranges &&
+        sectors.map(({ area, sector }) => (
+          <RangeMark key={area.id} range={ranges[area.id]} sector={sector} />
+        ))}
+
       {progress &&
         sectors.map(({ area, sector }) => (
           <ProgressArc
@@ -141,12 +151,32 @@ export function WheelGraphic({
               fontWeight={700}
               fill={score === null ? MUTED : INK}
             >
-              {score ?? "–"}
+              {score === null ? "–" : formatScore(score)}
             </text>
             <SectorName id={`${idPrefix}-${area.id}`} name={area.shortName} sector={sector} />
           </g>
         );
       })}
+    </g>
+  );
+}
+
+function formatScore(score: number): string {
+  return Number.isInteger(score) ? String(score) : t.wheel.average(score);
+}
+
+function RangeMark({ range, sector }: { range: ScoreRange | undefined; sector: Sector }) {
+  if (!range) return null;
+  const [inner, outer] = [range.lowest, range.highest].map((score) =>
+    Math.max(4, scoreToRadius(score, DISC_RADIUS) - 1),
+  );
+  const [from, to] = [polar(inner, sector.mid), polar(outer, sector.mid)];
+  const cap = (radius: number) => arcLine(radius, sector.mid - 5 / radius, sector.mid + 5 / radius);
+  const d = `M${from.x},${from.y}L${to.x},${to.y}${cap(inner)}${cap(outer)}`;
+  return (
+    <g data-range={`${range.lowest}-${range.highest}`}>
+      <path d={d} fill="none" stroke="#fff" strokeWidth={4.5} strokeLinecap="round" />
+      <path d={d} fill="none" stroke={INK} strokeWidth={1.75} strokeLinecap="round" />
     </g>
   );
 }

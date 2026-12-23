@@ -10,9 +10,10 @@ const VISITOR = [
 ] as const;
 
 const MEMBER = [
-  { href: "/ruedas", label: t.nav.wheels },
-  { href: "/plan", label: t.nav.plan },
-  { href: "/cuenta", label: t.nav.account },
+  { href: "/ruedas", label: t.nav.member.wheels },
+  { href: "/plan", label: t.nav.member.plan },
+  { href: "/equipos", label: t.nav.member.teams },
+  { href: "/cuenta", label: t.nav.member.account },
 ] as const;
 
 export async function SessionNav() {

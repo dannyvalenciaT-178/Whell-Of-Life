@@ -65,7 +65,26 @@ export async function createWheel(userId: string, status: "draft" | "saved" = "s
   return rows[0].id;
 }
 
+export async function createTeam(coachId: string, members: readonly string[] = []) {
+  const { rows } = await query(coachId, "select app.create_team('Equipo', null) as id");
+  const id = rows[0].id as string;
+  await addMembers(id, members);
+  return id;
+}
+
+export async function addMembers(teamId: string, members: readonly string[]) {
+  await admin.query(
+    "insert into app.team_members (team_id, user_id) select $1, unnest($2::uuid[])",
+    [teamId, members],
+  );
+}
+
+export async function share(table: "wheels" | "area_plans", id: string) {
+  await admin.query(`update app.${table} set visibility = 'team' where id = $1`, [id]);
+}
+
 type Invitation = {
+  teamId?: string;
   email?: string;
   maxUses?: number;
   usedCount?: number;
@@ -76,8 +95,8 @@ type Invitation = {
 export async function createInvitation(options: Invitation = {}) {
   const hash = createHash("sha256").update(randomUUID()).digest("hex");
   await admin.query(
-    `insert into app.invitations (token_hash, email, max_uses, used_count, expires_at, revoked_at)
-     values ($1, $2, $3, $4, now() + $5::interval, case when $6 then now() end)`,
+    `insert into app.invitations (token_hash, email, max_uses, used_count, expires_at, revoked_at, team_id)
+     values ($1, $2, $3, $4, now() + $5::interval, case when $6 then now() end, $7)`,
     [
       hash,
       options.email ?? null,
@@ -85,6 +104,7 @@ export async function createInvitation(options: Invitation = {}) {
       options.usedCount ?? 0,
       options.expired ? "-1 minute" : "1 day",
       options.revoked ?? false,
+      options.teamId ?? null,
     ],
   );
   return hash;

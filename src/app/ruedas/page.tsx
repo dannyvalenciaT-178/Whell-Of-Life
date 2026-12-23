@@ -14,7 +14,10 @@ import { NextStepCard } from "@/features/history/components/next-step-card";
 import { WheelCard } from "@/features/history/components/wheel-card";
 import { recommendNextStep } from "@/features/history/next-step";
 import { getDraft, listWheelsPage } from "@/features/history/queries";
-import type { DatedWheel } from "@/features/history/types";
+import type { DatedWheel, SavedWheel } from "@/features/history/types";
+import { RecentComments } from "@/features/teams/components/recent-comments";
+import { Sharing } from "@/features/teams/components/sharing";
+import { getAudience } from "@/features/teams/queries";
 import { AREAS } from "@/features/wheel/areas";
 import { DeviceWheel } from "@/features/wheel/components/device-wheel";
 import { ReadingPanel } from "@/features/wheel/components/reading-panel";
@@ -66,8 +69,14 @@ async function Wheels({ searchParams }: Pick<Props, "searchParams">) {
       {!cursor && (isActive || isEmpty) && (
         <DeviceWheel startAt={isEmpty ? (isActive ? "/ruedas/nueva" : "/rueda") : null} />
       )}
+      {!cursor && isActive && <RecentComments userId={account.id} />}
       {!cursor && wheels.length > 0 && (
-        <Summary latest={wheels[0]} previous={wheels[1] ?? null} canPlan={isActive} />
+        <Summary
+          latest={wheels[0]}
+          previous={wheels[1] ?? null}
+          canPlan={isActive}
+          audience={isActive ? await getAudience(account.id) : null}
+        />
       )}
 
       {wheels.length > 0 && (
@@ -114,9 +123,14 @@ async function DraftCard({ account }: { account: Account }) {
   );
 }
 
-type SummaryProps = { latest: DatedWheel; previous: DatedWheel | null; canPlan: boolean };
+type SummaryProps = {
+  latest: SavedWheel;
+  previous: DatedWheel | null;
+  canPlan: boolean;
+  audience: string[] | null;
+};
 
-function Summary({ latest, previous, canPlan }: SummaryProps) {
+function Summary({ latest, previous, canPlan, audience }: SummaryProps) {
   const reading = readWheel(AREAS, latest.scores);
   const improvement =
     previous && findImprovement(compareWheels(AREAS, previous.scores, latest.scores));
@@ -144,6 +158,9 @@ function Summary({ latest, previous, canPlan }: SummaryProps) {
         step={recommendNextStep(reading, latest.takenAt, new Date())}
         canPlan={canPlan}
       />
+      {canPlan && (
+        <Sharing kind="wheel" id={latest.id} shared={latest.shared} audience={audience} />
+      )}
     </Card>
   );
 }

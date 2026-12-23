@@ -4,6 +4,7 @@ Aplicación web de la **Rueda de la Vida**: puntúa diez áreas de 0 a 10, obser
 
 - **Sin cuenta:** la rueda se queda en el dispositivo y se puede descargar como imagen.
 - **Con cuenta aprobada:** ruedas guardadas con fecha, historial, comparador y evolución, y un plan por área con actividades, metas medibles y registro de avance.
+- **En equipo:** el coach invita con un enlace y ve solo lo que cada persona decide compartir: rueda promedio, mapa de calor, tendencia, alertas y comentarios.
 
 ## Requisitos
 

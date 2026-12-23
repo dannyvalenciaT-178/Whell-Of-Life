@@ -11,7 +11,7 @@ import type { ActionResult } from "@/lib/action-result";
 import { useForm } from "@/lib/use-form";
 import { PLAN_LIMITS } from "../limits";
 import type { Goal } from "../types";
-import { FormActions } from "./form-actions";
+import { FormActions } from "@/components/ui/form-actions";
 
 export type GoalInput = {
   title: string;

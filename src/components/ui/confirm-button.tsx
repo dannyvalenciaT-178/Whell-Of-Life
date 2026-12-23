@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
-import { Notice } from "@/components/ui/notice";
+import { Button } from "./button";
+import { Dialog } from "./dialog";
+import { Notice } from "./notice";
 import { t } from "@/i18n";
 import type { ActionResult } from "@/lib/action-result";
 
@@ -58,7 +58,7 @@ export function ConfirmButton({
         actions={
           <>
             <Button variant="secondary" onClick={onClose}>
-              {t.plan.cancel}
+              {t.form.cancel}
             </Button>
             <Button variant={confirmVariant} onClick={onConfirm} disabled={pending}>
               {confirmLabel}

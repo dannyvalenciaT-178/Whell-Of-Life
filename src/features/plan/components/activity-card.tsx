@@ -11,7 +11,7 @@ import { formatDay } from "@/i18n/dates";
 import { addGoal, deleteActivity, setActivityStatus, updateActivity } from "../actions";
 import type { Activity } from "../types";
 import { ActivityForm } from "./activity-form";
-import { ConfirmButton } from "./confirm-button";
+import { ConfirmButton } from "@/components/ui/confirm-button";
 import { GoalForm } from "./goal-form";
 import { GoalItem } from "./goal-item";
 
@@ -93,7 +93,7 @@ export function ActivityCard({ activity, color, today }: ActivityCardProps) {
           accessibleLabel={text.removeLabel(activity.title)}
           title={text.removeTitle}
           body={text.removeBody}
-          confirmLabel={t.plan.confirmRemove}
+          confirmLabel={t.form.remove}
           action={() => deleteActivity(activity.id)}
         />
       </div>

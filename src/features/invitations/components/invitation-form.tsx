@@ -9,11 +9,14 @@ import { t } from "@/i18n";
 import { createInvitation } from "../actions";
 import { INVITATION_LIMITS } from "../limits";
 
-export function InvitationForm() {
+type InvitationFormProps = { teamId: string | null; maxUses?: number };
+
+export function InvitationForm({ teamId, maxUses = 1 }: InvitationFormProps) {
   const [link, setLink] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const { pending, error, form } = useForm(async (value) => {
     const result = await createInvitation({
+      teamId,
       email: value("email").trim(),
       maxUses: Number(value("maxUses")),
       days: Number(value("days")),
@@ -39,24 +42,24 @@ export function InvitationForm() {
       <Field
         name="email"
         type="email"
-        label={t.admin.invitations.email}
-        hint={t.admin.invitations.emailHint}
+        label={t.invitations.email}
+        hint={t.invitations.emailHint}
         autoComplete="off"
       />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
           name="maxUses"
           type="number"
-          label={t.admin.invitations.maxUses}
+          label={t.invitations.maxUses}
           required
           min={1}
           max={INVITATION_LIMITS.uses}
-          defaultValue={1}
+          defaultValue={maxUses}
         />
         <Field
           name="days"
           type="number"
-          label={t.admin.invitations.days}
+          label={t.invitations.days}
           required
           min={1}
           max={INVITATION_LIMITS.days}
@@ -65,21 +68,21 @@ export function InvitationForm() {
       </div>
       {error && <Notice tone="error">{error}</Notice>}
       <Button type="submit" disabled={pending} className="sm:self-start">
-        {t.admin.invitations.create}
+        {t.invitations.create}
       </Button>
       {link && (
-        <Notice tone="success" title={t.admin.invitations.readyTitle}>
-          <p>{t.admin.invitations.readyBody}</p>
+        <Notice tone="success" title={t.invitations.readyTitle}>
+          <p>{t.invitations.readyBody}</p>
           <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
             <Field
-              label={t.admin.invitations.link}
+              label={t.invitations.link}
               value={link}
               readOnly
               onFocus={(event) => event.currentTarget.select()}
               className="grow"
             />
             <Button variant="secondary" onClick={onCopy}>
-              {copied ? t.admin.invitations.copied : t.admin.invitations.copy}
+              {copied ? t.invitations.copied : t.invitations.copy}
             </Button>
           </div>
         </Notice>

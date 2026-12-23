@@ -16,6 +16,12 @@ export function formatMoment(date: Date): string {
   return moment.format(date);
 }
 
+const shortDay = new Intl.DateTimeFormat("es-BO", { dateStyle: "medium", timeZone: TIME_ZONE });
+
+export function formatShortDate(date: Date): string {
+  return shortDay.format(date);
+}
+
 const isoDay = new Intl.DateTimeFormat("en-CA", {
   year: "numeric",
   month: "2-digit",
@@ -29,6 +35,12 @@ const dayAndMonth = new Intl.DateTimeFormat("es-BO", {
   timeZone: "UTC",
 });
 const monthOnly = new Intl.DateTimeFormat("es-BO", { month: "short", timeZone: "UTC" });
+
+const monthAndYear = new Intl.DateTimeFormat("es-BO", {
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
 
 const fromDay = (isoDate: string) => new Date(`${isoDate}T00:00:00Z`);
 
@@ -46,4 +58,8 @@ export function formatDayAndMonth(isoDate: string): string {
 
 export function formatMonth(isoDate: string): string {
   return monthOnly.format(fromDay(isoDate));
+}
+
+export function formatMonthAndYear(isoDate: string): string {
+  return monthAndYear.format(fromDay(isoDate));
 }

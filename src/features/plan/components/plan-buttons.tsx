@@ -2,7 +2,7 @@
 
 import { t } from "@/i18n";
 import { closePlan, deletePlan } from "../actions";
-import { ConfirmButton } from "./confirm-button";
+import { ConfirmButton } from "@/components/ui/confirm-button";
 
 export function ClosePlan({ id }: { id: string }) {
   const text = t.plan.close;
@@ -27,7 +27,7 @@ export function DeletePlan({ id, period }: { id: string; period: string }) {
       accessibleLabel={text.removeLabel(period)}
       title={text.removeTitle}
       body={text.removeBody}
-      confirmLabel={t.plan.confirmRemove}
+      confirmLabel={t.form.remove}
       action={() => deletePlan(id)}
     />
   );

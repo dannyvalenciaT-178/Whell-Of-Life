@@ -65,25 +65,25 @@ export async function signIn(page: Page, email: string, password = PASSWORD) {
   await page.getByRole("button", { name: "Ingresar" }).click();
 }
 
-type Person = { status?: string; isAdmin?: boolean };
+type Person = { status?: string; isAdmin?: boolean; role?: string; name?: string };
 
 export async function createAccount(page: Page, database: Pool, options: Person = {}) {
   const email = newEmail();
   const response = await page.request.post("/api/auth/sign-up/email", {
-    data: { name: "Marta", paternalSurname: "Flores", email, password: PASSWORD },
+    data: { name: options.name ?? "Marta", paternalSurname: "Flores", email, password: PASSWORD },
   });
   expect(response.ok()).toBe(true);
   await database.query("update identity.users set email_verified = true where email = $1", [email]);
   await database.query(
-    `update app.profiles p set status = $2, is_admin = $3
+    `update app.profiles p set status = $2, is_admin = $3, role = $4
      from identity.users u where u.id = p.id and u.email = $1`,
-    [email, options.status ?? "active", options.isAdmin ?? false],
+    [email, options.status ?? "active", options.isAdmin ?? false, options.role ?? "member"],
   );
   return email;
 }
 
-export async function enter(page: Page, database: Pool) {
-  const email = await createAccount(page, database);
+export async function enter(page: Page, database: Pool, options: Person = {}) {
+  const email = await createAccount(page, database, options);
   const response = await page.request.post("/api/auth/sign-in/email", {
     data: { email, password: PASSWORD },
   });

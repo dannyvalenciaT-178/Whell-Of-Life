@@ -3,7 +3,7 @@
 import type { Role, Status } from "@/db/schema";
 import { t } from "@/i18n";
 import { setAccountRole, setAccountStatus } from "../actions";
-import { ActionButton } from "./action-button";
+import { ActionButton } from "@/components/ui/action-button";
 
 type AccountActionsProps = { userId: string; person: string; status: Status; role: Role };
 

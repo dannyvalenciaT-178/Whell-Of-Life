@@ -74,7 +74,7 @@ export async function getPlanOverview(
   });
 }
 
-function groupBy<T, K>(rows: readonly T[], key: (row: T) => K): Map<K, T[]> {
+export function groupBy<T, K>(rows: readonly T[], key: (row: T) => K): Map<K, T[]> {
   const groups = new Map<K, T[]>();
   for (const row of rows) {
     const group = groups.get(key(row));
@@ -84,29 +84,36 @@ function groupBy<T, K>(rows: readonly T[], key: (row: T) => K): Map<K, T[]> {
   return groups;
 }
 
-async function readActivities(tx: Transaction, planId: string): Promise<Activity[]> {
+export async function readActivities(
+  tx: Transaction,
+  planIds: readonly string[],
+): Promise<Map<string, Activity[]>> {
+  if (planIds.length === 0) return new Map();
+  const ofPlans = inArray(activities.areaPlanId, [...planIds]);
   const rows = await tx
     .select({
       id: activities.id,
+      planId: activities.areaPlanId,
       title: activities.title,
       dueDate: activities.dueDate,
       status: activities.status,
     })
     .from(activities)
-    .where(eq(activities.areaPlanId, planId))
+    .where(ofPlans)
     .orderBy(asc(activities.position));
-  if (rows.length === 0) return [];
+  if (rows.length === 0) return new Map();
 
   const goalRows = await tx
     .select({ ...goalColumns, activityId: goals.activityId })
     .from(goals)
     .innerJoin(goalProgress, eq(goalProgress.goalId, goals.id))
     .innerJoin(activities, eq(activities.id, goals.activityId))
-    .where(eq(activities.areaPlanId, planId))
+    .where(ofPlans)
     .orderBy(asc(goals.createdAt), asc(goals.id));
 
   const planGoals = sql`
-    app.goals g join app.activities a on a.id = g.activity_id and a.area_plan_id = ${planId}
+    app.goals g join app.activities a on a.id = g.activity_id
+      and ${inArray(sql`a.area_plan_id`, [...planIds])}
   `;
   const { rows: periods } = await tx.execute<GoalPeriod & { goalId: string }>(sql`
     select g.id as "goalId", p.starts_on as "startsOn", p.value::float8 as value, p.percent
@@ -127,7 +134,7 @@ async function readActivities(tx: Transaction, planId: string): Promise<Activity
   const goalsOf = groupBy(goalRows, (row) => row.activityId);
   const periodsOf = groupBy(periods, (row) => row.goalId);
   const entriesOf = groupBy(entries, (row) => row.goalId);
-  return rows.map((activity) => ({
+  const detailed = rows.map((activity) => ({
     ...activity,
     goals: (goalsOf.get(activity.id) ?? []).map((goal) => ({
       ...goal,
@@ -135,6 +142,7 @@ async function readActivities(tx: Transaction, planId: string): Promise<Activity
       entries: entriesOf.get(goal.id) ?? [],
     })),
   }));
+  return groupBy(detailed, (activity) => activity.planId);
 }
 
 export async function getAreaPlan(userId: string, areaId: string) {
@@ -144,6 +152,7 @@ export async function getAreaPlan(userId: string, areaId: string) {
         id: areaPlans.id,
         vision: areaPlans.vision,
         note: areaPlans.note,
+        visibility: areaPlans.visibility,
         initialScore: wheelScores.current,
         percent: planProgress.percent,
       })
@@ -154,7 +163,9 @@ export async function getAreaPlan(userId: string, areaId: string) {
       )
       .leftJoin(planProgress, eq(planProgress.areaPlanId, areaPlans.id))
       .where(and(openPlanOf(userId), eq(areaPlans.areaId, areaId)));
-    return plan ? { ...plan, activities: await readActivities(tx, plan.id) } : null;
+    if (!plan) return null;
+    const activitiesOf = await readActivities(tx, [plan.id]);
+    return { ...plan, activities: activitiesOf.get(plan.id) ?? [] };
   });
 }
 

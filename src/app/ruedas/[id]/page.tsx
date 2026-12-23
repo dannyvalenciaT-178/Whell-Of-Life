@@ -9,6 +9,9 @@ import { compareWheels } from "@/features/history/changes";
 import { ChangesTable } from "@/features/history/components/changes-table";
 import { WheelActions } from "@/features/history/components/wheel-actions";
 import { getWheelWithPrevious } from "@/features/history/queries";
+import { CommentList } from "@/features/teams/components/comment-list";
+import { Sharing } from "@/features/teams/components/sharing";
+import { getAudience, listComments } from "@/features/teams/queries";
 import { AREAS } from "@/features/wheel/areas";
 import { ReadingPanel } from "@/features/wheel/components/reading-panel";
 import { WheelSummary } from "@/features/wheel/components/wheel-summary";
@@ -37,6 +40,9 @@ async function WheelDetail({ params }: Pick<Props, "params">) {
   if (!found) notFound();
   const { wheel, previous } = found;
   const isActive = account.status === "active";
+  const [audience, comments] = isActive
+    ? await Promise.all([getAudience(account.id), listComments(account.id, { wheelId: id })])
+    : [null, []];
 
   return (
     <div className="flex flex-col gap-6">
@@ -51,9 +57,18 @@ async function WheelDetail({ params }: Pick<Props, "params">) {
           idPrefix="detalle"
         />
         {isActive && (
-          <WheelActions id={wheel.id} scores={wheel.scores} takenAt={wheel.takenAt} />
+          <>
+            <Sharing kind="wheel" id={wheel.id} shared={wheel.shared} audience={audience} />
+            <WheelActions id={wheel.id} scores={wheel.scores} takenAt={wheel.takenAt} />
+          </>
         )}
       </Card>
+      {comments.length > 0 && (
+        <Card>
+          <h2 className="mb-4 text-xl font-semibold">{t.comments.ofCoach}</h2>
+          <CommentList comments={comments} showArea />
+        </Card>
+      )}
       <Card>
         <ReadingPanel reading={readWheel(AREAS, wheel.scores)} total={AREAS.length} />
       </Card>

@@ -3,7 +3,7 @@ import { and, desc, eq, inArray, lt, or } from "drizzle-orm";
 import { withUser, type Transaction } from "@/db/client";
 import { wheels, wheelScores } from "@/db/schema";
 import type { WheelScores } from "@/features/wheel/types";
-import type { DatedWheel } from "./types";
+import type { SavedWheel, DatedWheel } from "./types";
 
 export const HISTORY_PAGE_SIZE = 12;
 export const EVOLUTION_LIMIT = 60;
@@ -12,6 +12,8 @@ const DATES_LIMIT = 100;
 export type HistoryCursor = { takenAt: Date; id: string };
 
 const savedBy = (userId: string) => and(eq(wheels.userId, userId), eq(wheels.status, "saved"));
+
+const wheelColumns = { id: wheels.id, takenAt: wheels.takenAt, visibility: wheels.visibility };
 
 const olderThan = ({ takenAt, id }: HistoryCursor) =>
   or(lt(wheels.takenAt, takenAt), and(eq(wheels.takenAt, takenAt), lt(wheels.id, id)));
@@ -33,25 +35,66 @@ async function readScores(tx: Transaction, ids: string[]): Promise<Map<string, W
   return byWheel;
 }
 
-type ListOptions = { limit: number; cursor?: HistoryCursor | null };
+type ListOptions = { limit: number; cursor?: HistoryCursor | null; onlyShared?: boolean };
 
-async function readWheels(tx: Transaction, userId: string, { limit, cursor }: ListOptions) {
+export async function readWheels(
+  tx: Transaction,
+  ownerId: string,
+  { limit, cursor, onlyShared = false }: ListOptions,
+): Promise<SavedWheel[]> {
   const rows = await tx
-    .select({ id: wheels.id, takenAt: wheels.takenAt })
+    .select(wheelColumns)
     .from(wheels)
-    .where(and(savedBy(userId), cursor ? olderThan(cursor) : undefined))
+    .where(
+      and(
+        savedBy(ownerId),
+        cursor ? olderThan(cursor) : undefined,
+        onlyShared ? eq(wheels.visibility, "team") : undefined,
+      ),
+    )
     .orderBy(desc(wheels.takenAt), desc(wheels.id))
     .limit(limit);
   const scores = await readScores(
     tx,
     rows.map((row) => row.id),
   );
-  return rows.map(
-    (row): DatedWheel => ({ id: row.id, takenAt: row.takenAt!, scores: scores.get(row.id)! }),
-  );
+  return rows.map(({ id, takenAt, visibility }) => ({
+    id,
+    takenAt: takenAt!,
+    scores: scores.get(id)!,
+    shared: visibility === "team",
+  }));
 }
 
-export function listWheels(userId: string, options: ListOptions): Promise<DatedWheel[]> {
+export async function readWheelWithPrevious(
+  tx: Transaction,
+  ownerId: string,
+  id: string,
+  onlyShared = false,
+) {
+  const [row] = await tx
+    .select(wheelColumns)
+    .from(wheels)
+    .where(
+      and(
+        savedBy(ownerId),
+        eq(wheels.id, id),
+        onlyShared ? eq(wheels.visibility, "team") : undefined,
+      ),
+    );
+  if (!row) return null;
+  const cursor = { id: row.id, takenAt: row.takenAt! };
+  const scores = await readScores(tx, [row.id]);
+  const [previous] = await readWheels(tx, ownerId, { limit: 1, cursor, onlyShared });
+  const wheel: SavedWheel = {
+    ...cursor,
+    scores: scores.get(row.id)!,
+    shared: row.visibility === "team",
+  };
+  return { wheel, previous: previous ?? null };
+}
+
+export function listWheels(userId: string, options: ListOptions): Promise<SavedWheel[]> {
   return withUser(userId, (tx) => readWheels(tx, userId, options));
 }
 
@@ -80,18 +123,7 @@ export async function getWheels(userId: string, ids: string[]): Promise<DatedWhe
 }
 
 export async function getWheelWithPrevious(userId: string, id: string) {
-  return withUser(userId, async (tx) => {
-    const [row] = await tx
-      .select({ id: wheels.id, takenAt: wheels.takenAt })
-      .from(wheels)
-      .where(and(savedBy(userId), eq(wheels.id, id)));
-    if (!row) return null;
-    const cursor = { id: row.id, takenAt: row.takenAt! };
-    const scores = await readScores(tx, [row.id]);
-    const [previous] = await readWheels(tx, userId, { limit: 1, cursor });
-    const wheel: DatedWheel = { ...cursor, scores: scores.get(row.id)! };
-    return { wheel, previous: previous ?? null };
-  });
+  return withUser(userId, (tx) => readWheelWithPrevious(tx, userId, id));
 }
 
 export async function listWheelDates(userId: string): Promise<HistoryCursor[]> {

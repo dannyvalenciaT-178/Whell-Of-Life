@@ -5,7 +5,7 @@ import { t } from "@/i18n";
 import type { ActionResult } from "@/lib/action-result";
 import { useForm } from "@/lib/use-form";
 import { PLAN_LIMITS } from "../limits";
-import { FormActions } from "./form-actions";
+import { FormActions } from "@/components/ui/form-actions";
 
 type ActivityFormProps = {
   title?: string;

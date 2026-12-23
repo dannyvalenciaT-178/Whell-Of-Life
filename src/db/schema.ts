@@ -93,6 +93,7 @@ export const profiles = app.table("profiles", {
 export const invitations = app.table("invitations", {
   id: uuid("id").primaryKey().defaultRandom(),
   createdBy: uuid("created_by"),
+  teamId: uuid("team_id"),
   email: text("email"),
   tokenHash: text("token_hash").notNull(),
   maxUses: integer("max_uses").notNull().default(1),
@@ -101,6 +102,30 @@ export const invitations = app.table("invitations", {
   revokedAt: moment("revoked_at"),
   createdAt: moment("created_at").notNull().defaultNow(),
 });
+
+export const teams = app.table("teams", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  createdBy: uuid("created_by"),
+  name: text("name").notNull(),
+  description: text("description"),
+  createdAt: moment("created_at").notNull().defaultNow(),
+  archivedAt: moment("archived_at"),
+});
+
+export const teamMembers = app.table(
+  "team_members",
+  {
+    teamId: uuid("team_id").notNull(),
+    userId: uuid("user_id").notNull(),
+    role: text("role", { enum: ROLES }).notNull().default("member"),
+    joinedAt: moment("joined_at").notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.teamId, table.userId] })],
+);
+
+export const VISIBILITIES = ["private", "team"] as const;
+
+export type Visibility = (typeof VISIBILITIES)[number];
 
 export const areas = app.table("areas", {
   id: text("id").primaryKey(),
@@ -113,7 +138,7 @@ export const wheels = app.table("wheels", {
   userId: uuid("user_id").notNull(),
   title: text("title"),
   status: text("status", { enum: ["draft", "saved"] }).notNull().default("draft"),
-  visibility: text("visibility", { enum: ["private", "team"] }).notNull().default("private"),
+  visibility: text("visibility", { enum: VISIBILITIES }).notNull().default("private"),
   reflection: text("reflection"),
   takenAt: moment("taken_at"),
   clientUpdatedAt: moment("client_updated_at").notNull().defaultNow(),
@@ -150,7 +175,7 @@ export const areaPlans = app.table("area_plans", {
   sourceWheelId: uuid("source_wheel_id"),
   vision: text("vision"),
   note: text("note"),
-  visibility: text("visibility", { enum: ["private", "team"] }).notNull().default("private"),
+  visibility: text("visibility", { enum: VISIBILITIES }).notNull().default("private"),
   createdAt: moment("created_at").notNull().defaultNow(),
   archivedAt: moment("archived_at"),
 });
@@ -185,6 +210,16 @@ export const progressLogs = app.table("progress_logs", {
   value: amount("value").notNull(),
   loggedOn: date("logged_on").notNull(),
   note: text("note"),
+  createdAt: moment("created_at").notNull().defaultNow(),
+});
+
+export const comments = app.table("comments", {
+  id: uuid("id").primaryKey(),
+  authorId: uuid("author_id").notNull(),
+  wheelId: uuid("wheel_id"),
+  areaId: text("area_id"),
+  areaPlanId: uuid("area_plan_id"),
+  body: text("body").notNull(),
   createdAt: moment("created_at").notNull().defaultNow(),
 });
 

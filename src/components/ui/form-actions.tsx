@@ -1,5 +1,5 @@
-import { Button } from "@/components/ui/button";
-import { Notice } from "@/components/ui/notice";
+import { Button } from "./button";
+import { Notice } from "./notice";
 import { t } from "@/i18n";
 
 type FormActionsProps = {
@@ -12,7 +12,7 @@ type FormActionsProps = {
 export function FormActions({
   error,
   pending,
-  submitLabel = t.plan.save,
+  submitLabel = t.form.save,
   onCancel,
 }: FormActionsProps) {
   return (
@@ -23,7 +23,7 @@ export function FormActions({
           {submitLabel}
         </Button>
         <Button variant="ghost" onClick={onCancel}>
-          {t.plan.cancel}
+          {t.form.cancel}
         </Button>
       </div>
     </>

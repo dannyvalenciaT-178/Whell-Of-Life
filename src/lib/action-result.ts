@@ -6,10 +6,11 @@ export type ActionResult<T = undefined> =
   | { ok: false; message: string };
 
 const DATABASE_RULE = "P0001";
+const NOT_PERMITTED = "42501";
 
-function ruleBroken(error: unknown): string | null {
+function findDatabaseError(error: unknown): { code: unknown; message: string } | null {
   for (let current = error; current instanceof Error; current = current.cause) {
-    if ("code" in current && current.code === DATABASE_RULE) return current.message;
+    if ("code" in current) return { code: current.code, message: current.message };
   }
   return null;
 }
@@ -22,9 +23,11 @@ export async function attempt<T>(run: () => Promise<T>): Promise<ActionResult<T>
   try {
     return { ok: true, data: await run() };
   } catch (error) {
-    const rule = ruleBroken(error);
-    if (rule && rule in t.errors) return failure(rule as keyof typeof t.errors);
+    const cause = findDatabaseError(error);
+    if (cause?.code === DATABASE_RULE && cause.message in t.errors) {
+      return failure(cause.message as keyof typeof t.errors);
+    }
     console.error(error);
-    return failure("unexpected");
+    return failure(cause?.code === NOT_PERMITTED ? "not_allowed" : "unexpected");
   }
 }

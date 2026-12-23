@@ -65,7 +65,7 @@ test("de la rueda al plan: actividades, meta y avance en el anillo", async ({ pa
   await page.getByText("Registros y ajustes").click();
   await expectAccessible(page);
 
-  await page.getByRole("link", { name: "Mi plan", exact: true }).click();
+  await page.getByRole("link", { name: "Plan", exact: true }).click();
   await expect(page.locator("[data-progress]")).toHaveCount(1);
   await expect(page.locator("[data-progress='50']")).toBeVisible();
   await expect(page.getByRole("link", { name: /Finanzas 1 actividad · 50 %/ })).toBeVisible();

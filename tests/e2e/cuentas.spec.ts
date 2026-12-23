@@ -32,7 +32,7 @@ test("de la rueda sin cuenta a la cuenta aprobada", async ({ page, browser, data
   const adminContext = await browser.newContext();
   const adminPage = await adminContext.newPage();
   await signIn(adminPage, await createAccount(adminPage, database, { isAdmin: true }));
-  await adminPage.getByRole("link", { name: "Mi cuenta" }).click();
+  await adminPage.getByRole("link", { name: "Cuenta", exact: true }).click();
   await adminPage.getByRole("link", { name: "Administrar cuentas" }).click();
   const row = adminPage.getByRole("listitem").filter({ hasText: email });
   await expect(row).toBeVisible();
@@ -55,7 +55,7 @@ test("un enlace del administrador activa la cuenta sin aprobación", async ({
   database,
 }) => {
   await signIn(page, await createAccount(page, database, { isAdmin: true }));
-  await page.getByRole("link", { name: "Mi cuenta" }).click();
+  await page.getByRole("link", { name: "Cuenta", exact: true }).click();
   await page.getByRole("link", { name: "Administrar cuentas" }).click();
   await page.getByRole("link", { name: "Invitaciones" }).click();
   await page.getByRole("button", { name: "Crear enlace" }).click();
@@ -134,7 +134,7 @@ test("un enlace de confirmación dañado lo explica", async ({ page }) => {
 
 test("editar los datos, exigir un apellido y cerrar sesión", async ({ page, database }) => {
   await signIn(page, await createAccount(page, database));
-  await page.getByRole("link", { name: "Mi cuenta" }).click();
+  await page.getByRole("link", { name: "Cuenta", exact: true }).click();
   await page.getByLabel("Apellido paterno").fill("");
   await page.getByRole("button", { name: "Guardar cambios" }).click();
   await expect(page.getByRole("alert").getByText("Escribe al menos un apellido.")).toBeVisible();
@@ -163,7 +163,7 @@ test("la administración no existe para el resto", async ({ page, database }) =>
 test("una cuenta suspendida solo ve el aviso", async ({ page, database }) => {
   await signIn(page, await createAccount(page, database, { status: "suspended" }));
   await expect(page.getByText("Tu cuenta está suspendida")).toBeVisible();
-  await page.getByRole("link", { name: "Mi cuenta" }).click();
+  await page.getByRole("link", { name: "Cuenta", exact: true }).click();
   await expect(page.getByText("Hola, Marta")).toBeVisible();
   await expect(page.getByText("Mis datos")).toBeHidden();
 });

@@ -10,7 +10,7 @@ import { createUuid } from "@/lib/uuid";
 import { logProgress } from "../actions";
 import { PLAN_LIMITS } from "../limits";
 import type { Goal } from "../types";
-import { FormActions } from "./form-actions";
+import { FormActions } from "@/components/ui/form-actions";
 
 export function LogProgress({ goal }: { goal: Goal }) {
   const [done, setDone] = useState(false);
