@@ -6,19 +6,25 @@ import type { Area } from "../types";
 type ReadingPanelProps = {
   reading: Reading | null;
   total: number;
-  headingRef: Ref<HTMLHeadingElement>;
+  headingRef?: Ref<HTMLHeadingElement>;
+  title?: string;
 };
 
-export function ReadingPanel({ reading, total, headingRef }: ReadingPanelProps) {
+export function ReadingPanel({
+  reading,
+  total,
+  headingRef,
+  title = t.reading.title,
+}: ReadingPanelProps) {
   return (
-    <section aria-labelledby="lectura">
+    <section aria-labelledby="lectura" className="@container">
       <h2
         id="lectura"
         ref={headingRef}
         tabIndex={-1}
         className="scroll-mt-4 text-xl font-semibold outline-none"
       >
-        {t.reading.title}
+        {title}
       </h2>
       {reading ? <Findings reading={reading} total={total} /> : (
         <p className="mt-2 text-muted">{t.reading.empty}</p>
@@ -34,7 +40,7 @@ function Findings({ reading, total }: { reading: Reading; total: number }) {
       {scored < total && (
         <p className="mt-1 text-sm text-muted">{t.reading.partial(scored, total)}</p>
       )}
-      <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <dl className="mt-4 grid gap-3 @md:grid-cols-2 @4xl:grid-cols-4">
         {spread > 0 && (
           <>
             <Finding label={t.reading.highest} areas={highest.areas}>

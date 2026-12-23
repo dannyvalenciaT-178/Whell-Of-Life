@@ -49,3 +49,8 @@ docs/
 .context/
 CLAUDE.md
 AGENTS.md
+
+# base de datos y correos locales
+/.local/
+/.mail/
+!.env.example

@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
+import { PORT } from "./tests/e2e/settings";
 
-const PORT = 3100;
 const isCI = Boolean(process.env.CI);
 const channel = isCI ? undefined : "chrome";
 
@@ -20,8 +20,9 @@ export default defineConfig({
     { name: "movil", use: { ...devices["Pixel 7"], channel } },
   ],
   webServer: {
-    command: `npm run start -- --port ${PORT}`,
+    command: "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/e2e/server.ts",
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !isCI,
+    timeout: 60_000,
   },
 });

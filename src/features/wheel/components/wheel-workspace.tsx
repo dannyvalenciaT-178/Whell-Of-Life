@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ComponentType } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
@@ -9,17 +9,33 @@ import { Segmented } from "@/components/ui/segmented";
 import { Wheel } from "@/components/wheel/wheel";
 import { t } from "@/i18n";
 import { AREAS } from "../areas";
+import type { DraftStore } from "../draft-store";
 import { readWheel } from "../reading";
-import { countScored, EMPTY_SCORES, type Layer, type Score } from "../types";
-import { useWheelDraft, type SaveStatus } from "../use-wheel-draft";
+import {
+  countScored,
+  EMPTY_SCORES,
+  type Layer,
+  type Score,
+  type WheelScores,
+} from "../types";
+import { useWheelDraft, type SaveStatus, type TakenDraft } from "../use-wheel-draft";
 import { AreaList } from "./area-list";
 import { AreaPanel } from "./area-panel";
 import { GuidedPanel } from "./guided-panel";
 import { LayerControls } from "./layer-controls";
 import { ReadingPanel } from "./reading-panel";
 
-export function WheelWorkspace() {
-  const { state, dispatch, status } = useWheelDraft(AREAS);
+export type SaveActionProps = {
+  scores: WheelScores;
+  scored: number;
+  takeForSaving: () => TakenDraft;
+  onSaved: () => void;
+};
+
+type WheelWorkspaceProps = { store: DraftStore; SaveAction: ComponentType<SaveActionProps> };
+
+export function WheelWorkspace({ store, SaveAction }: WheelWorkspaceProps) {
+  const { state, dispatch, status, takeForSaving } = useWheelDraft(AREAS, store);
   const { ready, scores, mode, selectedAreaId, activeLayer, visible } = state;
   const [confirmReset, setConfirmReset] = useState(false);
   const [download, setDownload] = useState<"idle" | "working" | "error">("idle");
@@ -132,7 +148,12 @@ export function WheelWorkspace() {
           ]}
           className="sm:w-72"
         />
-        <Progress scored={scored} total={AREAS.length} status={ready ? status : "loading"} />
+        <Progress
+          scored={scored}
+          total={AREAS.length}
+          status={ready ? status : "loading"}
+          inAccount={Boolean(store.sync)}
+        />
       </div>
 
       {status === "error" && (
@@ -149,7 +170,17 @@ export function WheelWorkspace() {
         <ReadingPanel reading={reading} total={AREAS.length} headingRef={readingRef} />
         {download === "error" && <Notice tone="error">{t.actions.downloadError}</Notice>}
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Button onClick={onDownload} disabled={scored === 0 || download === "working"}>
+          <SaveAction
+            scores={scores}
+            scored={scored}
+            takeForSaving={takeForSaving}
+            onSaved={() => dispatch({ type: "reset", firstAreaId: AREAS[0].id })}
+          />
+          <Button
+            variant="secondary"
+            onClick={onDownload}
+            disabled={scored === 0 || download === "working"}
+          >
             {download === "working" ? t.actions.downloading : t.actions.download}
           </Button>
           <Button
@@ -189,14 +220,21 @@ export function WheelWorkspace() {
   );
 }
 
-type ProgressProps = { scored: number; total: number; status: SaveStatus | "loading" };
+type ProgressProps = {
+  scored: number;
+  total: number;
+  status: SaveStatus | "loading";
+  inAccount: boolean;
+};
 
-function Progress({ scored, total, status }: ProgressProps) {
+function Progress({ scored, total, status, inAccount }: ProgressProps) {
   const saveText = {
     loading: t.draft.loading,
-    idle: t.draft.local,
+    idle: inAccount ? t.draft.account : t.draft.local,
     saving: t.draft.saving,
     saved: t.draft.saved,
+    synced: t.draft.synced,
+    waiting: t.draft.waiting,
     error: t.draft.errorTitle,
   }[status];
   return (

@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { parseDraft, type WheelDraft } from "@/features/wheel/draft";
-import { db, loadPublicDraft, savePublicDraft } from "@/offline/db";
+import { db, loadDraft, saveDraft } from "@/offline/db";
 import { readRescue, writeRescue } from "@/offline/rescue";
 import { makeAreas } from "./fixtures";
 
@@ -43,7 +43,7 @@ describe("borrador en el dispositivo", () => {
     selectedAreaId: "area-1",
   };
   const older: WheelDraft = { ...draft, mode: "free" };
-  const load = async () => parseDraft(await loadPublicDraft(), areas);
+  const load = async () => parseDraft(await loadDraft("public"), areas);
 
   beforeEach(async () => {
     localStorage.clear();
@@ -52,30 +52,30 @@ describe("borrador en el dispositivo", () => {
 
   it("se recupera igual que se guardó y se reemplaza al volver a guardar", async () => {
     expect(await load()).toBeNull();
-    await savePublicDraft(older, 1);
-    await savePublicDraft(draft, 2);
+    await saveDraft("public", older, 1);
+    await saveDraft("public", draft, 2);
     expect(await load()).toEqual(draft);
   });
 
   it("usa la copia de último momento solo si es más nueva", async () => {
-    await savePublicDraft(older, 5);
-    writeRescue(draft, 6);
+    await saveDraft("public", older, 5);
+    writeRescue("public", draft, 6);
     expect(await load()).toEqual(draft);
-    writeRescue(draft, 4);
+    writeRescue("public", draft, 4);
     expect(await load()).toEqual(older);
   });
 
   it("descarta la copia cuando ya está guardada, y no antes", async () => {
-    writeRescue(draft, 6);
-    await savePublicDraft(older, 5);
-    expect(readRescue()).not.toBeNull();
-    await savePublicDraft(draft, 6);
-    expect(readRescue()).toBeNull();
+    writeRescue("public", draft, 6);
+    await saveDraft("public", older, 5);
+    expect(readRescue("public")).not.toBeNull();
+    await saveDraft("public", draft, 6);
+    expect(readRescue("public")).toBeNull();
   });
 
   it("ignora una copia dañada", async () => {
-    localStorage.setItem("wheel-of-life:rescue", "{no es json");
-    await savePublicDraft(draft, 1);
+    localStorage.setItem("wheel-of-life:rescue:public", "{no es json");
+    await saveDraft("public", draft, 1);
     expect(await load()).toEqual(draft);
   });
 });

@@ -1,18 +1,18 @@
 import type { WheelDraft } from "@/features/wheel/draft";
 
-const KEY = "wheel-of-life:rescue";
+const PREFIX = "wheel-of-life:rescue:";
 
-export function writeRescue(draft: WheelDraft, updatedAt: number): void {
+export function writeRescue(key: string, draft: WheelDraft, updatedAt: number): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ ...draft, updatedAt }));
+    localStorage.setItem(PREFIX + key, JSON.stringify({ ...draft, updatedAt }));
   } catch {
     return;
   }
 }
 
-export function readRescue(): { updatedAt: number } | null {
+export function readRescue(key: string): { updatedAt: number } | null {
   try {
-    const value: unknown = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    const value: unknown = JSON.parse(localStorage.getItem(PREFIX + key) ?? "null");
     const valid =
       typeof value === "object" &&
       value !== null &&
@@ -24,9 +24,9 @@ export function readRescue(): { updatedAt: number } | null {
   }
 }
 
-export function clearRescue(): void {
+export function clearRescue(key: string): void {
   try {
-    localStorage.removeItem(KEY);
+    localStorage.removeItem(PREFIX + key);
   } catch {
     return;
   }

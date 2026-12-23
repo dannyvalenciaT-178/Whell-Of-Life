@@ -13,7 +13,9 @@ import { getScore, MAX_SCORE, type Area, type Layer, type WheelScores } from "@/
 export const WHEEL_SIZE = 400;
 export const WHEEL_VIEWBOX = `${-WHEEL_SIZE / 2} ${-WHEEL_SIZE / 2} ${WHEEL_SIZE} ${WHEEL_SIZE}`;
 export const DISC_RADIUS = 146;
+export const COMPACT_VIEWBOX = `${-DISC_RADIUS - 2} ${-DISC_RADIUS - 2} ${2 * DISC_RADIUS + 4} ${2 * DISC_RADIUS + 4}`;
 export const BAND = { inner: 150, outer: 174 };
+const PROGRESS_RING = { radius: 152, width: 6, bandInner: 157 };
 
 const INK = "#1b1b1d";
 const MUTED = "#5a5a5f";
@@ -27,6 +29,8 @@ type WheelGraphicProps = {
   showDesired?: boolean;
   showGoal?: boolean;
   selectedAreaId?: string;
+  compact?: boolean;
+  progress?: Readonly<Record<string, number>>;
 };
 
 export function WheelGraphic({
@@ -37,7 +41,10 @@ export function WheelGraphic({
   showDesired = true,
   showGoal = true,
   selectedAreaId,
+  compact = false,
+  progress,
 }: WheelGraphicProps) {
+  const bandInner = progress ? PROGRESS_RING.bandInner : BAND.inner;
   const sectors = areas.map((area, index) => ({ area, sector: sectorAt(index, areas.length) }));
 
   return (
@@ -102,14 +109,24 @@ export function WheelGraphic({
           />
         ))}
 
-      {sectors.map(({ area, sector }) => {
+      {progress &&
+        sectors.map(({ area, sector }) => (
+          <ProgressArc
+            key={area.id}
+            percent={progress[area.id]}
+            color={area.color}
+            sector={sector}
+          />
+        ))}
+
+      {!compact && sectors.map(({ area, sector }) => {
         const score = getScore(scores, area.id, numberLayer);
         const selected = area.id === selectedAreaId;
-        const at = polar((BAND.inner + BAND.outer) / 2, sector.mid);
+        const at = polar((bandInner + BAND.outer) / 2, sector.mid);
         return (
           <g key={area.id}>
             <path
-              d={bandPath(sector, BAND.inner, BAND.outer)}
+              d={bandPath(sector, bandInner, BAND.outer)}
               fill={area.color}
               fillOpacity={score === null ? 0.1 : 0.24}
               stroke={selected ? INK : "none"}
@@ -130,6 +147,34 @@ export function WheelGraphic({
           </g>
         );
       })}
+    </g>
+  );
+}
+
+type ProgressArcProps = { percent: number | undefined; color: string; sector: Sector };
+
+function ProgressArc({ percent, color, sector }: ProgressArcProps) {
+  if (percent === undefined) return null;
+  const { radius, width } = PROGRESS_RING;
+  const start = sector.start + 0.015;
+  const length = sector.end - 0.015 - start;
+  return (
+    <g data-progress={percent}>
+      <path
+        d={arcLine(radius, start, start + length)}
+        fill="none"
+        stroke={color}
+        strokeOpacity={0.2}
+        strokeWidth={width}
+      />
+      {percent > 0 && (
+        <path
+          d={arcLine(radius, start, start + (length * percent) / 100)}
+          fill="none"
+          stroke={color}
+          strokeWidth={width}
+        />
+      )}
     </g>
   );
 }
