@@ -1,50 +1,36 @@
 "use client";
 
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { t } from "@/i18n";
+import { leaveTo } from "@/lib/leave-to";
 import { authRequest } from "../client";
-import { findNamesError, PASSWORD_MAX, PASSWORD_MIN } from "../person";
-import { CheckEmail } from "./check-email";
-import { NamesFields } from "./names-fields";
+import { findPersonError, PASSWORD_MAX, PASSWORD_MIN, readPerson } from "../person";
+import { PRIVACY_VERSION } from "../privacy";
+import { PersonFields } from "./person-fields";
+import { PrivacyConsent } from "./privacy-consent";
 import { useForm } from "@/lib/use-form";
 
 export function SignUpForm({ callbackURL }: { callbackURL: string }) {
-  const [sentTo, setSentTo] = useState<string | null>(null);
   const { pending, error, form } = useForm(async (value) => {
-    const names = {
-      name: value("name"),
-      paternalSurname: value("paternalSurname"),
-      maternalSurname: value("maternalSurname"),
-    };
-    const namesError = findNamesError(names);
-    if (namesError) return namesError === "surname" ? t.errors.surname : t.errors.names;
-    const email = value("email").trim();
+    const person = readPerson(value);
+    const problem = findPersonError(person);
+    if (problem) return t.errors[problem];
     const result = await authRequest("/sign-up/email", {
-      ...names,
-      email,
+      ...person,
+      email: value("email").trim(),
       password: value("password"),
-      callbackURL,
+      privacyVersion: PRIVACY_VERSION,
     });
     if (!result.ok) return result.message;
-    setSentTo(email);
+    leaveTo(callbackURL);
     return null;
   });
 
-  if (sentTo) {
-    return (
-      <CheckEmail
-        email={sentTo}
-        resend={{ path: "/send-verification-email", body: { email: sentTo, callbackURL } }}
-      />
-    );
-  }
-
   return (
     <form {...form} className="flex flex-col gap-4">
-      <NamesFields />
+      <PersonFields />
       <Field
         name="email"
         type="email"
@@ -63,6 +49,7 @@ export function SignUpForm({ callbackURL }: { callbackURL: string }) {
         minLength={PASSWORD_MIN}
         maxLength={PASSWORD_MAX}
       />
+      <PrivacyConsent />
       {error && <Notice tone="error">{error}</Notice>}
       <Button type="submit" disabled={pending}>
         {t.account.signUp.submit}

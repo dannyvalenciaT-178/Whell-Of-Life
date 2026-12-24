@@ -10,6 +10,7 @@ export type ListedAccount = {
   name: string;
   paternalSurname: string | null;
   maternalSurname: string | null;
+  nationalId: string | null;
   email: string;
   role: Role;
   isAdmin: boolean;
@@ -26,6 +27,7 @@ export async function listAccounts(adminId: string, status: Status, cursor: Curs
       first_names: string;
       paternal_surname: string | null;
       maternal_surname: string | null;
+      national_id: string | null;
       email: string;
       role: Role;
       is_admin: boolean;
@@ -46,6 +48,7 @@ export async function listAccounts(adminId: string, status: Status, cursor: Curs
       name: row.first_names,
       paternalSurname: row.paternal_surname,
       maternalSurname: row.maternal_surname,
+      nationalId: row.national_id,
       email: row.email,
       role: row.role,
       isAdmin: row.is_admin,

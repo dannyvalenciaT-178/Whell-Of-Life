@@ -5,10 +5,16 @@ type AuthResult = { ok: true } | { ok: false; code: string; message: string };
 const MESSAGES: Record<string, string> = {
   INVALID_EMAIL_OR_PASSWORD: t.errors.credentials,
   INVALID_EMAIL: t.errors.email,
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: t.errors.email_taken,
   INVALID_NAMES: t.errors.surname,
+  INVALID_NATIONAL_ID: t.errors.national_id,
+  NATIONAL_ID_TAKEN: t.errors.national_id_taken,
   PASSWORD_TOO_SHORT: t.errors.password,
   PASSWORD_TOO_LONG: t.errors.password,
   INVALID_TOKEN: t.errors.link,
+  INVALID_PASSWORD: t.errors.wrong_password,
+  LAST_ADMIN: t.errors.last_admin,
+  PRIVACY_REQUIRED: t.errors.privacy,
 };
 
 const TOO_MANY_REQUESTS = 429;

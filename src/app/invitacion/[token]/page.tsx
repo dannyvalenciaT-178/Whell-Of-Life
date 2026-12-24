@@ -20,17 +20,16 @@ export const metadata: Metadata = {
 
 type Props = PageProps<"/invitacion/[token]">;
 
-export default function InvitationPage({ params, searchParams }: Props) {
+export default function InvitationPage({ params }: Props) {
   return (
     <PageShell title={t.account.invitation.title}>
-      <Invitation params={params} searchParams={searchParams} />
+      <Invitation params={params} />
     </PageShell>
   );
 }
 
-async function Invitation({ params, searchParams }: Props) {
+async function Invitation({ params }: Pick<Props, "params">) {
   const token = parseToken((await params).token);
-  const { error } = await searchParams;
   const account = await getAccount();
   const text = t.account.invitation;
   const team = token ? await getInvitationTeam(token, account?.id ?? null) : null;
@@ -91,7 +90,6 @@ async function Invitation({ params, searchParams }: Props) {
 
   return (
     <Card className="flex flex-col gap-4">
-      {error && <Notice tone="error">{t.account.signIn.badLink}</Notice>}
       {about}
       <p>{text.lead}</p>
       <div className="flex flex-col gap-3 sm:flex-row">

@@ -1,0 +1,12 @@
+.git
+.github
+.next
+.local
+.mail
+.env*
+.context
+docs
+node_modules
+playwright-report
+test-results
+tests

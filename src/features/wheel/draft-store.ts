@@ -17,6 +17,14 @@ export const accountDraftKey = (userId: string) => `account:${userId}`;
 
 export const openOfflineDb = () => import("@/offline/db");
 
+export async function forgetAccount(userId: string): Promise<void> {
+  await openOfflineDb()
+    .then((store) =>
+      Promise.all([store.deleteDraft(accountDraftKey(userId)), store.deleteLastWheel()]),
+    )
+    .catch(() => undefined);
+}
+
 function deviceStore(key: string) {
   return {
     load: async () => (await openOfflineDb()).loadDraft(key),

@@ -42,11 +42,6 @@ async function SignIn({ searchParams }: Pick<Props, "searchParams">) {
         </>
       }
     >
-      {aviso === "enlace" && (
-        <Notice tone="error" className="mb-5">
-          {t.account.signIn.badLink}
-        </Notice>
-      )}
       {aviso === "contrasena" && (
         <Notice tone="success" className="mb-5">
           {t.account.signIn.passwordChanged}

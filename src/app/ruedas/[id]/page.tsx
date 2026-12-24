@@ -9,6 +9,7 @@ import { compareWheels } from "@/features/history/changes";
 import { ChangesTable } from "@/features/history/components/changes-table";
 import { WheelActions } from "@/features/history/components/wheel-actions";
 import { getWheelWithPrevious } from "@/features/history/queries";
+import { RememberWheel } from "@/features/offline/components/remember-wheel";
 import { CommentList } from "@/features/teams/components/comment-list";
 import { Sharing } from "@/features/teams/components/sharing";
 import { getAudience, listComments } from "@/features/teams/queries";
@@ -46,6 +47,11 @@ async function WheelDetail({ params }: Pick<Props, "params">) {
 
   return (
     <div className="flex flex-col gap-6">
+      <RememberWheel
+        userId={account.id}
+        wheel={{ takenAt: wheel.takenAt.getTime(), scores: wheel.scores }}
+        onlyIfNewer
+      />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="font-semibold">{formatMoment(wheel.takenAt)}</p>
         <TextLink href="/ruedas">{t.nav.wheels}</TextLink>

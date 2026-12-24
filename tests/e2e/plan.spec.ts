@@ -187,7 +187,7 @@ test("cerrar un plan lo archiva y deja empezar otro", async ({ page, database })
 test("sin aprobación no hay plan, y un área inventada no existe", async ({ page, database }) => {
   await page.goto("/plan");
   await expect(page).toHaveURL("/ingresar");
-  const email = await createAccount(page, database, { status: "pending" });
+  const email = await createAccount(database, { status: "pending" });
   await page.request.post("/api/auth/sign-in/email", { data: { email, password: PASSWORD } });
   await page.goto("/plan/salud");
   await expect(page).toHaveURL("/ruedas");

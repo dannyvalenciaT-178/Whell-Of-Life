@@ -8,9 +8,7 @@ const schema = z.object({
   AUTH_SECRET: z.string().min(32),
   DATABASE_URL: z.url(),
   DATABASE_CA: optional,
-  SMTP_URL: optional,
-  MAIL_FROM: optional,
-  MAIL_DIR: optional,
+  CONTACT_EMAIL: optional,
 });
 
 export type ServerEnv = z.infer<typeof schema>;

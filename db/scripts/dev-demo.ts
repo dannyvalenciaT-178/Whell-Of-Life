@@ -18,7 +18,6 @@ const next = spawn(
       DATABASE_URL: serverUrl,
       MIGRATION_DATABASE_URL: adminUrl,
       DATABASE_CA: "",
-      SMTP_URL: "",
     },
   },
 );

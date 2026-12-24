@@ -8,6 +8,7 @@ export type ListedInvitation = {
   email: string | null;
   maxUses: number;
   usedCount: number;
+  createdAt: Date;
   expiresAt: Date;
   state: "valid" | "expired" | "revoked" | "used_up";
 };
@@ -23,6 +24,7 @@ export async function listInvitations(
         email: invitations.email,
         maxUses: invitations.maxUses,
         usedCount: invitations.usedCount,
+        createdAt: invitations.createdAt,
         expiresAt: invitations.expiresAt,
         revokedAt: invitations.revokedAt,
       })

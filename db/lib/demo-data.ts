@@ -335,7 +335,9 @@ export async function fillDemo(connectionString: string): Promise<{ email: strin
   const password = await hashPassword(DEMO_PASSWORD);
   try {
     await client.query("begin");
-    for (const person of PEOPLE) await addPerson(client, person, password);
+    for (const [index, person] of PEOPLE.entries()) {
+      await addPerson(client, person, password, String(4_000_001 + index * 1_357));
+    }
     for (const key of Object.keys(TEAMS) as TeamName[]) await addTeam(client, key);
     for (const comment of COMMENTS) await addComment(client, comment);
     await client.query("commit");
@@ -359,12 +361,17 @@ export async function fillDemo(connectionString: string): Promise<{ email: strin
   }));
 }
 
-async function addPerson(client: Client, person: DemoPerson, password: string) {
+async function addPerson(
+  client: Client,
+  person: DemoPerson,
+  password: string,
+  nationalId: string,
+) {
   const { rows } = await client.query<{ id: string }>(
     `insert into identity.users
-       (first_names, paternal_surname, maternal_surname, email, email_verified)
-     values ($1, $2, $3, $4, true) returning id`,
-    [person.name, person.paternal ?? null, person.maternal ?? null, person.email],
+       (first_names, paternal_surname, maternal_surname, email, national_id)
+     values ($1, $2, $3, $4, $5) returning id`,
+    [person.name, person.paternal ?? null, person.maternal ?? null, person.email, nationalId],
   );
   const { id } = rows[0];
   await client.query(

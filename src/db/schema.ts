@@ -22,9 +22,12 @@ export const user = identity.table("users", {
   name: text("first_names").notNull(),
   paternalSurname: text("paternal_surname"),
   maternalSurname: text("maternal_surname"),
+  nationalId: text("national_id").unique(),
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
+  privacyVersion: text("privacy_version"),
+  privacyAcceptedAt: moment("privacy_accepted_at"),
   createdAt: moment("created_at").notNull().defaultNow(),
   updatedAt: moment("updated_at").notNull().defaultNow(),
 });

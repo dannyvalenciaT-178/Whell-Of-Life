@@ -9,15 +9,15 @@ afterAll(async () => {
   await Promise.all([admin.end(), server.end()]);
 });
 
-type Person = { status?: string; role?: string; isAdmin?: boolean; verified?: boolean };
+type Person = { status?: string; role?: string; isAdmin?: boolean };
 
 export async function createPerson(options: Person = {}) {
-  const { status = "active", role = "member", isAdmin = false, verified = true } = options;
+  const { status = "active", role = "member", isAdmin = false } = options;
   const email = `${randomUUID()}@ejemplo.test`;
   const { rows } = await admin.query<{ id: string }>(
-    `insert into identity.users (first_names, paternal_surname, email, email_verified)
-     values ('Ana', 'Rojas', $1, $2) returning id`,
-    [email, verified],
+    `insert into identity.users (first_names, paternal_surname, email)
+     values ('Ana', 'Rojas', $1) returning id`,
+    [email],
   );
   const { id } = rows[0];
   await admin.query("update app.profiles set status = $2, role = $3, is_admin = $4 where id = $1", [

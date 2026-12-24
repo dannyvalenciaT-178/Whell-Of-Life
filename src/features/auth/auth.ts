@@ -1,40 +1,67 @@
 import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError } from "better-auth/api";
-import { after } from "next/server";
-import { getDatabase } from "@/db/client";
+import { APIError, createAuthMiddleware } from "better-auth/api";
+import { eq, sql } from "drizzle-orm";
+import { getDatabase, withUser } from "@/db/client";
 import * as schema from "@/db/schema";
 import { t } from "@/i18n";
 import { serverEnv } from "@/lib/env";
-import { sendMail } from "@/lib/mail";
 import { COOKIE_PREFIX } from "./cookie";
-import { cleanName, findNamesError, PASSWORD_MAX, PASSWORD_MIN } from "./person";
+import { findPasswordLinkOwner, recordPrivacyConsent } from "./password-link";
+import { findPersonError, PASSWORD_MAX, PASSWORD_MIN, readPerson } from "./person";
+import { PRIVACY_VERSION } from "./privacy";
 
 const DAY = 60 * 60 * 24;
-const HOUR = 60 * 60;
 
-type NamesInput = {
-  name?: unknown;
-  paternalSurname?: unknown;
-  maternalSurname?: unknown;
-};
+const PERSON_FIELDS = ["name", "paternalSurname", "maternalSurname", "nationalId"] as const;
 
-const text = (value: unknown) => (typeof value === "string" ? value : "");
-
-function validNames(input: NamesInput) {
-  const names = {
-    name: cleanName(text(input.name)),
-    paternalSurname: cleanName(text(input.paternalSurname)),
-    maternalSurname: cleanName(text(input.maternalSurname)),
-  };
-  if (findNamesError(names)) throw new APIError("BAD_REQUEST", { code: "INVALID_NAMES" });
+async function validPerson(input: Record<string, unknown>, userId?: string) {
+  const person = readPerson((field) => {
+    const value = input[field];
+    return typeof value === "string" ? value : "";
+  });
+  const error = findPersonError(person);
+  if (error) {
+    throw new APIError("BAD_REQUEST", {
+      code: error === "national_id" ? "INVALID_NATIONAL_ID" : "INVALID_NAMES",
+    });
+  }
+  const [owner] = await getDatabase()
+    .select({ id: schema.user.id })
+    .from(schema.user)
+    .where(eq(schema.user.nationalId, person.nationalId));
+  if (owner && owner.id !== userId) {
+    throw new APIError("BAD_REQUEST", { code: "NATIONAL_ID_TAKEN" });
+  }
   return {
-    name: names.name,
-    paternalSurname: names.paternalSurname || null,
-    maternalSurname: names.maternalSurname || null,
+    ...person,
+    paternalSurname: person.paternalSurname || null,
+    maternalSurname: person.maternalSurname || null,
   };
 }
+
+function acceptedPrivacy(input: Record<string, unknown>) {
+  if (input.privacyVersion !== PRIVACY_VERSION) {
+    throw new APIError("BAD_REQUEST", { code: "PRIVACY_REQUIRED" });
+  }
+  return { privacyVersion: PRIVACY_VERSION, privacyAcceptedAt: new Date() };
+}
+
+async function rejectLastAdmin(userId: string) {
+  const { rows } = await withUser(userId, (tx) =>
+    tx.execute<{ last: boolean }>(sql`select app.is_last_admin() as last`),
+  );
+  if (rows[0].last) throw new APIError("BAD_REQUEST", { code: "LAST_ADMIN" });
+}
+
+const requireConsent = createAuthMiddleware(async (ctx) => {
+  if (ctx.path !== "/reset-password" || ctx.body?.privacyVersion === PRIVACY_VERSION) return;
+  const owner = await findPasswordLinkOwner(ctx.body?.token);
+  if (owner && !owner.privacyVersion) {
+    throw new APIError("BAD_REQUEST", { code: "PRIVACY_REQUIRED" });
+  }
+});
 
 function createAuth() {
   const { APP_URL, AUTH_SECRET } = serverEnv();
@@ -50,55 +77,35 @@ function createAuth() {
       additionalFields: {
         paternalSurname: { type: "string", required: false },
         maternalSurname: { type: "string", required: false },
+        nationalId: { type: "string", required: false },
+        privacyVersion: { type: "string", required: false, returned: false },
+        privacyAcceptedAt: { type: "date", required: false, input: false, returned: false },
       },
+      deleteUser: { enabled: true, beforeDelete: (user) => rejectLastAdmin(user.id) },
     },
-    session: { expiresIn: 30 * DAY, disableSessionRefresh: true },
+    session: { expiresIn: 30 * DAY, disableSessionRefresh: true, freshAge: 1 },
     emailAndPassword: {
       enabled: true,
-      requireEmailVerification: true,
       minPasswordLength: PASSWORD_MIN,
       maxPasswordLength: PASSWORD_MAX,
       revokeSessionsOnPasswordReset: true,
-      resetPasswordTokenExpiresIn: HOUR,
-      sendResetPassword: ({ user, url }) =>
-        sendMail({
-          to: user.email,
-          ...t.mail.reset,
-          greeting: t.mail.greeting(user.name),
-          action: { label: t.mail.reset.action, url },
-        }),
-      onExistingUserSignUp: ({ user }) =>
-        sendMail({
-          to: user.email,
-          ...t.mail.existing,
-          greeting: t.mail.greeting(user.name),
-          action: { label: t.mail.existing.action, url: `${APP_URL}/ingresar` },
-        }),
+      onPasswordReset: ({ user }) => recordPrivacyConsent(user.id),
     },
-    emailVerification: {
-      sendOnSignUp: true,
-      sendOnSignIn: true,
-      autoSignInAfterVerification: true,
-      expiresIn: DAY,
-      sendVerificationEmail: ({ user, url }) =>
-        sendMail({
-          to: user.email,
-          ...t.mail.verify,
-          greeting: t.mail.greeting(user.name),
-          action: { label: t.mail.verify.action, url },
-        }),
-    },
+    verification: { storeIdentifier: "hashed" },
+    hooks: { before: requireConsent },
     databaseHooks: {
       user: {
         create: {
-          before: async (user) => ({ data: { ...user, ...validNames(user) } }),
+          before: async (user) => ({
+            data: { ...user, ...(await validPerson(user)), ...acceptedPrivacy(user) },
+          }),
         },
         update: {
-          before: async (changes) => {
-            const touchesNames = ["name", "paternalSurname", "maternalSurname"].some(
-              (field) => field in changes,
-            );
-            return { data: touchesNames ? { ...changes, ...validNames(changes) } : changes };
+          before: async (changes, ctx) => {
+            if ("privacyVersion" in changes) throw new APIError("BAD_REQUEST");
+            if (!PERSON_FIELDS.some((field) => field in changes)) return { data: changes };
+            const person = await validPerson(changes, ctx?.context.session?.user.id);
+            return { data: { ...changes, ...person } };
           },
         },
       },
@@ -111,15 +118,13 @@ function createAuth() {
       customRules: {
         "/sign-in/email": { window: 60, max: 10 },
         "/sign-up/email": { window: 60, max: 20 },
-        "/request-password-reset": { window: 60, max: 5 },
         "/reset-password": { window: 60, max: 10 },
-        "/send-verification-email": { window: 60, max: 5 },
+        "/delete-user": { window: 60, max: 5 },
       },
     },
     advanced: {
       cookiePrefix: COOKIE_PREFIX,
       database: { generateId: "uuid" },
-      backgroundTasks: { handler: (task) => after(() => task) },
     },
   });
 }

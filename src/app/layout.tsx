@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
+import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
+import { OfflineSupport } from "@/features/offline/components/offline-support";
 import { t } from "@/i18n";
 import "./globals.css";
 
@@ -34,10 +36,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         <footer className="border-t border-line bg-surface">
-          <p className="mx-auto w-full max-w-6xl px-4 py-6 text-sm text-muted sm:px-6">
-            {t.footer.note}
-          </p>
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-1 px-4 py-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6">
+            <p>{t.footer.note}</p>
+            <Link
+              href="/privacidad"
+              className="inline-flex min-h-11 shrink-0 items-center underline underline-offset-4"
+            >
+              {t.privacy.title}
+            </Link>
+          </div>
         </footer>
+        <OfflineSupport />
       </body>
     </html>
   );

@@ -1,23 +1,35 @@
 import { describe, expect, it } from "vitest";
 import { connectionConfig } from "@/db/connection";
-import { cleanName, findNamesError, fullName } from "@/features/auth/person";
+import { newPasswordLink, passwordLinkIdentifier } from "@/features/auth/password-token";
+import { cleanName, cleanNationalId, findPersonError, fullName } from "@/features/auth/person";
 import { createUuid } from "@/lib/uuid";
-import { renderMail } from "@/lib/mail";
 
 describe("nombres", () => {
   const names = (name: string, paternalSurname = "", maternalSurname = "") => ({
     name,
     paternalSurname,
     maternalSurname,
+    nationalId: "1234567",
   });
 
   it("exige nombres y al menos un apellido, el que sea", () => {
-    expect(findNamesError(names("Ana", "Rojas"))).toBeNull();
-    expect(findNamesError(names("Ana", "", "Quispe"))).toBeNull();
-    expect(findNamesError(names("Ana", " ", " "))).toBe("surname");
-    expect(findNamesError(names("  ", "Rojas"))).toBe("firstNames");
-    expect(findNamesError(names("a".repeat(81), "Rojas"))).toBe("firstNames");
-    expect(findNamesError(names("Ana", "a".repeat(61)))).toBe("surname");
+    expect(findPersonError(names("Ana", "Rojas"))).toBeNull();
+    expect(findPersonError(names("Ana", "", "Quispe"))).toBeNull();
+    expect(findPersonError(names("Ana"))).toBe("surname");
+    expect(findPersonError(names("", "Rojas"))).toBe("names");
+    expect(findPersonError(names("a".repeat(81), "Rojas"))).toBe("names");
+    expect(findPersonError(names("Ana", "a".repeat(61)))).toBe("surname");
+  });
+
+  it("acepta el carnet con complemento o de extranjero, y nada más", () => {
+    const problem = (value: string) =>
+      findPersonError({ ...names("Ana", "Rojas"), nationalId: cleanNationalId(value) });
+    for (const value of ["1234567", " 1.234.567 ", "1234567-1b", "e-1234567"]) {
+      expect(problem(value)).toBeNull();
+    }
+    for (const value of ["", "123", "1234567 LP", "1234567-123", "abc"]) {
+      expect(problem(value)).toBe("national_id");
+    }
   });
 
   it("limpia espacios y arma el nombre completo", () => {
@@ -28,18 +40,15 @@ describe("nombres", () => {
   });
 });
 
-describe("correo", () => {
-  it("no deja pasar HTML de quien se registra", () => {
-    const { html, text } = renderMail({
-      to: "a@ejemplo.test",
-      subject: "x",
-      greeting: 'Hola, <a href="https://malo.test">Ana</a>:',
-      body: "Cuerpo",
-      action: { label: "Abrir", url: "https://app.test/?a=1&b=2" },
-    });
-    expect(html).not.toContain("<a href=\"https://malo.test\"");
-    expect(html).toContain("https://app.test/?a=1&amp;b=2");
-    expect(text).toContain("https://app.test/?a=1&b=2");
+describe("enlace de contraseña", () => {
+  it("guarda solo la huella del token, y cada enlace es distinto", () => {
+    const { url, identifier, expiresAt } = newPasswordLink("https://app.test");
+    const token = new URL(url).searchParams.get("token")!;
+    expect(token).toHaveLength(43);
+    expect(identifier).toBe(passwordLinkIdentifier(token));
+    expect(identifier).not.toContain(token);
+    expect(expiresAt.getTime()).toBeGreaterThan(Date.now());
+    expect(newPasswordLink("https://app.test").url).not.toBe(url);
   });
 });
 

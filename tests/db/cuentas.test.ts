@@ -28,6 +28,31 @@ describe("alta de cuentas", () => {
   });
 });
 
+describe("carnet", () => {
+  test.each(["123", "1234567LP", "1234567-1b", "12 34567", ""])("rechaza %j", async (value) => {
+    const { id } = await createPerson();
+    await expect(
+      admin.query("update identity.users set national_id = $2 where id = $1", [id, value]),
+    ).rejects.toThrow(/users_national_id_format/);
+  });
+
+  test("el administrador lo ve en la lista; la persona, en sus datos", async () => {
+    const owner = await createPerson({ isAdmin: true });
+    const person = await createPerson({ status: "suspended" });
+    await admin.query("update identity.users set national_id = 'E-7000004' where id = $1", [
+      person.id,
+    ]);
+    const list = await query(
+      owner.id,
+      "select national_id from app.list_accounts('suspended', null, null, 100) where id = $1",
+      [person.id],
+    );
+    expect(list.rows).toEqual([{ national_id: "E-7000004" }]);
+    const own = await query(person.id, "select app.export_my_data() -> 'cuenta' ->> 'carnet' as ci");
+    expect(own.rows).toEqual([{ ci: "E-7000004" }]);
+  });
+});
+
 describe("perfil", () => {
   test("cada persona ve solo el suyo, incluso el administrador", async () => {
     const owner = await createPerson({ isAdmin: true });
@@ -105,9 +130,8 @@ describe("administración", () => {
     );
   });
 
-  test("las solicitudes sin correo confirmado no aparecen, y la lista se pagina", async () => {
+  test("la lista se pagina sin repetir ni saltar cuentas", async () => {
     const owner = await createPerson({ isAdmin: true });
-    const hidden = await createPerson({ status: "rejected", verified: false });
     const ids: string[] = [];
     for (let i = 0; i < 3; i++) ids.unshift((await createPerson({ status: "rejected" })).id);
 
@@ -122,7 +146,60 @@ describe("administración", () => {
     }
     expect(seen.filter((id) => ids.includes(id))).toEqual(ids);
     expect(new Set(seen).size).toBe(seen.length);
-    expect(seen).not.toContain(hidden.id);
+  });
+});
+
+describe("cuentas creadas por el administrador", () => {
+  const create = (id: string, email: string, role = "member", nationalId = "7000001") =>
+    query(id, "select app.create_account('Eva', null, 'Luna', $1, $2, $3) as id", [
+      nationalId,
+      email,
+      role,
+    ]);
+
+  test("nacen activas, con su rol y el registro de quién las creó", async () => {
+    const owner = await createPerson({ isAdmin: true });
+    const { rows } = await create(owner.id, "creada@ejemplo.test", "coach", "7000002-1B");
+    const { rows: saved } = await admin.query(
+      `select p.status, p.role, p.is_admin, p.approved_by, u.privacy_version
+       from app.profiles p join identity.users u on u.id = p.id where p.id = $1`,
+      [rows[0].id],
+    );
+    expect(saved).toEqual([
+      {
+        status: "active",
+        role: "coach",
+        is_admin: false,
+        approved_by: owner.id,
+        privacy_version: null,
+      },
+    ]);
+  });
+
+  test("no pisan una cuenta existente", async () => {
+    const owner = await createPerson({ isAdmin: true });
+    const pending = await createPerson({ status: "pending" });
+    await expect(create(owner.id, pending.email)).rejects.toThrow("email_taken");
+    await create(owner.id, "primera@ejemplo.test", "member", "7000003");
+    await expect(create(owner.id, "otra@ejemplo.test", "member", "7000003")).rejects.toThrow(
+      "national_id_taken",
+    );
+    expect(await statusOf(pending.id)).toBe("pending");
+  });
+
+  test("solo las crea un administrador activo", async () => {
+    const people = [
+      await createPerson(),
+      await createPerson({ role: "coach" }),
+      await createPerson({ isAdmin: true, status: "suspended" }),
+    ];
+    for (const { id } of [...people, { id: "" }]) {
+      await expect(create(id, "ajena@ejemplo.test")).rejects.toThrow("not_allowed");
+    }
+    const { rowCount } = await admin.query(
+      "select from identity.users where email = 'ajena@ejemplo.test'",
+    );
+    expect(rowCount).toBe(0);
   });
 });
 
@@ -171,14 +248,12 @@ describe("invitaciones", () => {
     expect((await redeem(guest.id, hash)).rows[0].result).toBe("activated");
   });
 
-  test("no reactiva cuentas rechazadas o suspendidas ni correos sin confirmar", async () => {
+  test("no reactiva cuentas rechazadas o suspendidas", async () => {
     const hash = await createInvitation({ maxUses: 5 });
     for (const status of ["rejected", "suspended"]) {
       const { id } = await createPerson({ status });
       await expect(redeem(id, hash)).rejects.toThrow("account_blocked");
     }
-    const unverified = await createPerson({ status: "pending", verified: false });
-    await expect(redeem(unverified.id, hash)).rejects.toThrow("not_allowed");
     await expect(redeem("", hash)).rejects.toThrow("not_allowed");
   });
 

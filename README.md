@@ -5,6 +5,7 @@ Aplicación web de la **Rueda de la Vida**: puntúa diez áreas de 0 a 10, obser
 - **Sin cuenta:** la rueda se queda en el dispositivo y se puede descargar como imagen.
 - **Con cuenta aprobada:** ruedas guardadas con fecha, historial, comparador y evolución, y un plan por área con actividades, metas medibles y registro de avance.
 - **En equipo:** el coach invita con un enlace y ve solo lo que cada persona decide compartir: rueda promedio, mapa de calor, tendencia, alertas y comentarios.
+- **En el teléfono:** se instala como una app y la rueda se puede evaluar sin conexión.
 
 ## Requisitos
 
@@ -23,13 +24,13 @@ Si la contraseña tiene símbolos como `@`, `#`, `/` o `%`, en la URL van codifi
 
 Sin instalar PostgreSQL también se puede: `npm run db:local` levanta uno en el puerto 54329 mientras esté abierto. En `.env`, el puerto es entonces `54329` y la contraseña `postgres`.
 
-Sin SMTP configurado, los enlaces de los correos aparecen en la terminal de `npm run dev`.
-
-Para tener un administrador, regístrate, confirma el correo y ejecuta:
+Para tener un administrador, regístrate y ejecuta:
 
 ```bash
 npm run db:admin -- tu@correo.com
 ```
+
+La aplicación no envía correos. Quien administra genera desde `/admin` los enlaces de invitación y de contraseña; si olvida la suya, `npm run db:password -- tu@correo.com` le da uno.
 
 ### Datos de demostración
 
@@ -39,6 +40,24 @@ npm run dev:demo     # la aplicación sobre esa base, en lugar de npm run dev
 ```
 
 Para una base remota, créala, define `DATABASE_URL` y `MIGRATION_DATABASE_URL` y ejecuta `npm run db:migrate`.
+
+### Copias
+
+```bash
+npm run db:backup                  # guarda la base de .env en .local/copias
+npm run db:restore -- copia.dump   # la restaura en una base vacía
+```
+
+Necesitan `pg_dump` y `pg_restore`. Las copias contienen datos personales.
+
+## Producción
+
+Variables en `.env.example`; `MIGRATION_DATABASE_URL` no se define en el servidor. `/api/salud` indica si la aplicación y la base responden.
+
+```bash
+npm run build && npm start         # o con Docker:
+docker build -t wheel-of-life .
+```
 
 ## Comprobaciones
 

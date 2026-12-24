@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { z } from "zod";
+import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PageShell } from "@/components/ui/page";
 import { Tabs } from "@/components/ui/tabs";
@@ -40,7 +42,12 @@ async function Accounts({ searchParams }: Pick<Props, "searchParams">) {
 
   return (
     <div className="flex flex-col gap-6">
-      <AdminSections current="accounts" />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <AdminSections current="accounts" />
+        <Link href="/admin/nueva" className={buttonClass()}>
+          {t.admin.create.title}
+        </Link>
+      </div>
       <Tabs
         label={t.admin.filter}
         tabs={STATUSES.map((value) => ({
@@ -103,6 +110,9 @@ function AccountRow({ account, adminId, children }: AccountRowProps) {
       <div className="min-w-0">
         <p className="font-semibold wrap-anywhere">{fullName(account)}</p>
         <p className="text-sm text-muted wrap-anywhere">{account.email}</p>
+        {account.nationalId && (
+          <p className="text-sm text-muted">{t.admin.nationalId(account.nationalId)}</p>
+        )}
         <p className="text-sm text-muted">
           {[t.admin.requestedOn(formatDate(account.createdAt)), ...tags].join(" · ")}
         </p>

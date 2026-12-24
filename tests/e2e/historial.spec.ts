@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import type { Pool } from "pg";
-import { enter, expect, expectAccessible, PASSWORD, test } from "./accounts";
+import { enter, expect, expectAccessible, openAccountMenu, PASSWORD, test } from "./accounts";
 
 async function addWheels(database: Pool, email: string, list: { days: number; score: number }[]) {
   for (const { days, score } of list) {
@@ -196,7 +196,7 @@ test("cerrar sesión no deja el borrador de la cuenta en el dispositivo", async 
   await openEditor(page);
   await score(page, "Salud", "2");
   await expect(page.getByText("Guardado en tu cuenta")).toBeVisible();
-  await page.goto("/cuenta");
+  await openAccountMenu(page);
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page).toHaveURL("/");
   const left = await page.evaluate(
@@ -204,8 +204,10 @@ test("cerrar sesión no deja el borrador de la cuenta en el dispositivo", async 
       new Promise((resolve) => {
         const request = indexedDB.open("wheel-of-life");
         request.onsuccess = () => {
-          const keys = request.result.transaction("drafts").objectStore("drafts").getAllKeys();
-          keys.onsuccess = () => resolve([...keys.result, ...Object.keys(localStorage)]);
+          const reading = request.result.transaction(["drafts", "wheels"]);
+          const stores = ["drafts", "wheels"].map((name) => reading.objectStore(name).getAllKeys());
+          reading.oncomplete = () =>
+            resolve([...stores.flatMap(({ result }) => result), ...Object.keys(localStorage)]);
         };
       }),
   );

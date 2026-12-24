@@ -2,15 +2,13 @@
 
 import { sql } from "drizzle-orm";
 import { refresh } from "next/cache";
-import { after } from "next/server";
 import { z } from "zod";
 import { withUser } from "@/db/client";
 import { ROLES } from "@/db/schema";
 import { getAccount } from "@/features/auth/account";
-import { t } from "@/i18n";
+import { issuePasswordLink } from "@/features/auth/password-link";
+import { findPersonError, fullName, readPerson } from "@/features/auth/person";
 import { attempt, failure, type ActionResult } from "@/lib/action-result";
-import { serverEnv } from "@/lib/env";
-import { sendMail } from "@/lib/mail";
 
 const statusSchema = z.object({
   userId: z.uuid(),
@@ -18,6 +16,17 @@ const statusSchema = z.object({
 });
 
 const roleSchema = z.object({ userId: z.uuid(), role: z.enum(ROLES) });
+
+const accountSchema = z.object({
+  name: z.string(),
+  paternalSurname: z.string(),
+  maternalSurname: z.string(),
+  nationalId: z.string(),
+  email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
+  role: z.enum(ROLES),
+});
+
+export type CreatedAccount = { person: string; link: string | null };
 
 async function getAdmin() {
   const account = await getAccount();
@@ -34,26 +43,12 @@ export async function setAccountStatus(
 
   const { userId, status } = parsed.data;
   const result = await attempt(async () => {
-    const { rows } = await withUser(admin.id, (tx) =>
-      tx.execute<{ email: string; first_names: string; previous_status: string }>(
-        sql`select * from app.set_account_status(${userId}, ${status})`,
-      ),
+    await withUser(admin.id, (tx) =>
+      tx.execute(sql`select app.set_account_status(${userId}, ${status})`),
     );
-    return rows[0];
+    return undefined;
   });
   if (!result.ok) return result;
-
-  const { email, first_names: name, previous_status: previous } = result.data;
-  if (previous === "pending" && status === "active") {
-    after(() =>
-      sendMail({
-        to: email,
-        ...t.mail.approved,
-        greeting: t.mail.greeting(name),
-        action: { label: t.mail.approved.action, url: `${serverEnv().APP_URL}/ruedas` },
-      }),
-    );
-  }
   refresh();
   return { ok: true, data: undefined };
 }
@@ -73,4 +68,44 @@ export async function setAccountRole(input: z.input<typeof roleSchema>): Promise
   });
   if (result.ok) refresh();
   return result;
+}
+
+export async function createAccount(
+  input: z.input<typeof accountSchema>,
+): Promise<ActionResult<CreatedAccount>> {
+  const parsed = accountSchema.safeParse(input);
+  if (!parsed.success) {
+    return failure(parsed.error.issues.some(({ path }) => path[0] === "email") ? "email" : "invalid");
+  }
+  const { email, role } = parsed.data;
+  const person = readPerson((field) => parsed.data[field]);
+  const problem = findPersonError(person);
+  if (problem) return failure(problem);
+  const admin = await getAdmin();
+  if (!admin) return failure("not_allowed");
+
+  const result = await attempt(async () => {
+    const { rows } = await withUser(admin.id, (tx) =>
+      tx.execute<{ id: string }>(sql`
+        select app.create_account(
+          ${person.name}, ${person.paternalSurname || null}, ${person.maternalSurname || null},
+          ${person.nationalId}, ${email}, ${role}
+        ) as id
+      `),
+    );
+    return rows[0].id;
+  });
+  if (!result.ok) return result;
+
+  const link = await attempt(() => issuePasswordLink(result.data));
+  return { ok: true, data: { person: fullName(person), link: link.ok ? link.data : null } };
+}
+
+export async function createPasswordLink(userId: string): Promise<ActionResult<string>> {
+  const parsed = z.uuid().safeParse(userId);
+  if (!parsed.success) return failure("invalid");
+  if (!(await getAdmin())) return failure("not_allowed");
+  const result = await attempt(() => issuePasswordLink(parsed.data));
+  if (!result.ok) return result;
+  return result.data ? { ok: true, data: result.data } : failure("account_not_found");
 }

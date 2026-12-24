@@ -15,6 +15,7 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     locale: "es-BO",
+    serviceWorkers: "block",
     trace: "retain-on-failure",
   },
   projects: [

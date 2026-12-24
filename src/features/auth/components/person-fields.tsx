@@ -1,14 +1,16 @@
 import { Field } from "@/components/ui/field";
 import { t } from "@/i18n";
-import { FIRST_NAMES_MAX, SURNAME_MAX, type PersonNames } from "../person";
+import { FIRST_NAMES_MAX, SURNAME_MAX, type PersonData } from "../person";
 
-export function NamesFields({ defaults }: { defaults?: PersonNames }) {
+type PersonFieldsProps = { defaults?: PersonData; ownData?: boolean };
+
+export function PersonFields({ defaults, ownData = true }: PersonFieldsProps) {
   return (
     <>
       <Field
         name="name"
         label={t.account.fields.firstNames}
-        autoComplete="given-name"
+        autoComplete={ownData ? "given-name" : "off"}
         required
         maxLength={FIRST_NAMES_MAX}
         defaultValue={defaults?.name}
@@ -17,7 +19,7 @@ export function NamesFields({ defaults }: { defaults?: PersonNames }) {
         <Field
           name="paternalSurname"
           label={t.account.fields.paternalSurname}
-          autoComplete="family-name"
+          autoComplete={ownData ? "family-name" : "off"}
           maxLength={SURNAME_MAX}
           defaultValue={defaults?.paternalSurname}
           hint={t.account.fields.surnameHint}
@@ -30,6 +32,15 @@ export function NamesFields({ defaults }: { defaults?: PersonNames }) {
           defaultValue={defaults?.maternalSurname}
         />
       </div>
+      <Field
+        name="nationalId"
+        label={t.account.fields.nationalId}
+        hint={t.account.fields.nationalIdHint}
+        autoComplete="off"
+        required
+        maxLength={24}
+        defaultValue={defaults?.nationalId}
+      />
     </>
   );
 }

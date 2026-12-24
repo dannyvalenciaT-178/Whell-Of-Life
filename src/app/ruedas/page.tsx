@@ -15,6 +15,7 @@ import { WheelCard } from "@/features/history/components/wheel-card";
 import { recommendNextStep } from "@/features/history/next-step";
 import { getDraft, listWheelsPage } from "@/features/history/queries";
 import type { DatedWheel, SavedWheel } from "@/features/history/types";
+import { RememberWheel } from "@/features/offline/components/remember-wheel";
 import { RecentComments } from "@/features/teams/components/recent-comments";
 import { Sharing } from "@/features/teams/components/sharing";
 import { getAudience } from "@/features/teams/queries";
@@ -43,7 +44,7 @@ export default function WheelsPage({ searchParams }: Props) {
 async function Wheels({ searchParams }: Pick<Props, "searchParams">) {
   const query = await searchParams;
   const account = await getAccount();
-  if (!account) redirect(query.error ? "/ingresar?aviso=enlace" : "/ingresar");
+  if (!account) redirect("/ingresar");
   if (isBlocked(account)) return <AccountNotice status={account.status} />;
 
   const parsed = cursorSchema.safeParse(query);
@@ -57,6 +58,7 @@ async function Wheels({ searchParams }: Pick<Props, "searchParams">) {
   return (
     <div className="flex flex-col gap-6">
       <AccountNotice status={account.status} />
+      {!cursor && <RememberWheel userId={account.id} wheel={toRemember(wheels[0])} />}
       {isActive && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <HistorySections current="history" />
@@ -103,6 +105,10 @@ async function Wheels({ searchParams }: Pick<Props, "searchParams">) {
       </div>
     </div>
   );
+}
+
+function toRemember(wheel: SavedWheel | undefined) {
+  return wheel ? { takenAt: wheel.takenAt.getTime(), scores: wheel.scores } : null;
 }
 
 async function DraftCard({ account }: { account: Account }) {

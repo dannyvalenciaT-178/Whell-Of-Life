@@ -5,7 +5,6 @@ import {
   expect,
   expectAccessible,
   fillSignUp,
-  mailLink,
   newEmail,
   test,
 } from "./accounts";
@@ -24,7 +23,7 @@ async function createTeam(page: Page, name: string) {
 
 async function createLink(page: Page) {
   await page.getByRole("link", { name: "Invitar personas" }).click();
-  await page.getByRole("button", { name: "Crear enlace" }).click();
+  await page.getByRole("button", { name: "Generar enlace" }).click();
   return page.getByLabel("Enlace de invitación").inputValue();
 }
 
@@ -78,7 +77,6 @@ test("del enlace del coach al comentario, y dejar de compartir", async ({
   await expectAccessible(guest);
   await guest.getByRole("link", { name: "Crear cuenta" }).click();
   await fillSignUp(guest, email);
-  await guest.goto(await mailLink(email, "Confirma tu correo"));
   await guest.getByRole("button", { name: "Unirme al equipo" }).click();
   await expect(guest).toHaveURL("/equipos");
   await expect(guest.getByText("Con Carlos Flores")).toBeVisible();
@@ -186,8 +184,8 @@ test("el panel filtra por área y fechas, y pagina", async ({ page, browser, dat
   await join(database, teamUrl, email, true);
   await database.query(
     `with people as (
-       insert into identity.users (first_names, paternal_surname, email, email_verified)
-       select 'Integrante ' || lpad(n::text, 2, '0'), 'Prueba', gen_random_uuid() || '@ejemplo.test', true
+       insert into identity.users (first_names, paternal_surname, email)
+       select 'Integrante ' || lpad(n::text, 2, '0'), 'Prueba', gen_random_uuid() || '@ejemplo.test'
        from generate_series(1, 26) n returning id
      )
      select count(*) from people`,

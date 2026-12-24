@@ -13,10 +13,10 @@ try {
     `update app.profiles p
      set is_admin = true, status = 'active', approved_at = coalesce(p.approved_at, now())
      from identity.users u
-     where u.id = p.id and u.email = $1 and u.email_verified`,
+     where u.id = p.id and u.email = $1`,
     [email],
   );
-  if (!rowCount) throw new Error("Esa cuenta no existe o aún no confirmó su correo.");
+  if (!rowCount) throw new Error("No hay una cuenta con ese correo. Regístrala primero en la aplicación.");
   console.log(`${email} ya es administrador del sistema.`);
 } finally {
   await client.end();

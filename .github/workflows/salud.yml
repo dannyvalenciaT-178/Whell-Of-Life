@@ -1,0 +1,19 @@
+name: Salud
+
+on:
+  schedule:
+    - cron: "17 11 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    name: La aplicación y la base responden
+    if: vars.APP_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 30 "$APP_URL/api/salud"
+        env:
+          APP_URL: ${{ vars.APP_URL }}

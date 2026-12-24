@@ -13,7 +13,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const invitationSchema = z.object({
   teamId: z.uuid().nullable(),
-  email: z.union([z.literal(""), z.email().max(254)]),
   maxUses: z.int().min(1).max(INVITATION_LIMITS.uses),
   days: z.int().min(1).max(INVITATION_LIMITS.days),
 });
@@ -25,11 +24,11 @@ export async function createInvitation(
   const result = await change(
     invitationSchema,
     input,
-    (tx, { teamId, email, maxUses, days }, userId) =>
+    (tx, { teamId, maxUses, days }, userId) =>
       tx.execute(sql`
-        insert into app.invitations (created_by, team_id, email, token_hash, max_uses, expires_at)
+        insert into app.invitations (created_by, team_id, token_hash, max_uses, expires_at)
         values (
-          ${userId}, ${teamId}, ${email.toLowerCase() || null}, ${hashToken(token)}, ${maxUses},
+          ${userId}, ${teamId}, ${hashToken(token)}, ${maxUses},
           ${new Date(Date.now() + days * DAY_MS).toISOString()}
         )
       `),

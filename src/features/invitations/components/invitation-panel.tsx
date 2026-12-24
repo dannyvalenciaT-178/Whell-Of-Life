@@ -28,31 +28,31 @@ export function InvitationPanel({ teamId, lead, invitations, defaultUses }: Invi
         ) : (
           <ul className="divide-y divide-line">
             {invitations.map((invitation) => (
-              <li
-                key={invitation.id}
-                className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="min-w-0">
-                  <p className="font-semibold wrap-anywhere">{invitation.email ?? text.anyone}</p>
-                  <p className="text-sm text-muted">
-                    {[
-                      text.states[invitation.state],
-                      text.uses(invitation.usedCount, invitation.maxUses),
-                      text.until(formatDate(invitation.expiresAt)),
-                    ].join(" · ")}
-                  </p>
-                </div>
-                {invitation.state === "valid" && (
-                  <RevokeInvitation
-                    id={invitation.id}
-                    target={invitation.email ?? text.anyone.toLowerCase()}
-                  />
-                )}
-              </li>
+              <InvitationRow key={invitation.id} invitation={invitation} />
             ))}
           </ul>
         )}
       </Card>
     </>
+  );
+}
+
+function InvitationRow({ invitation }: { invitation: ListedInvitation }) {
+  const text = t.invitations;
+  const created = formatDate(invitation.createdAt);
+  const details = [
+    text.states[invitation.state],
+    text.uses(invitation.usedCount, invitation.maxUses),
+    text.until(formatDate(invitation.expiresAt)),
+    invitation.email && text.onlyFor(invitation.email),
+  ];
+  return (
+    <li className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0">
+        <p className="font-semibold">{text.created(created)}</p>
+        <p className="text-sm text-muted wrap-anywhere">{details.filter(Boolean).join(" · ")}</p>
+      </div>
+      {invitation.state === "valid" && <RevokeInvitation id={invitation.id} created={created} />}
+    </li>
   );
 }

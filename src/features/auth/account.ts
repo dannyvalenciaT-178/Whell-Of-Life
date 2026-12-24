@@ -13,6 +13,7 @@ export type Account = {
   name: string;
   paternalSurname: string;
   maternalSurname: string;
+  nationalId: string;
   role: Role;
   isAdmin: boolean;
   status: Status;
@@ -38,6 +39,7 @@ export const getAccount = cache(async (): Promise<Account | null> => {
     name: user.name,
     paternalSurname: user.paternalSurname ?? "",
     maternalSurname: user.maternalSurname ?? "",
+    nationalId: user.nationalId ?? "",
     ...profile,
   };
 });
