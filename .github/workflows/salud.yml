@@ -2,7 +2,7 @@ name: Salud
 
 on:
   schedule:
-    - cron: "17 11 * * *"
+    - cron: "17 */4 * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -14,6 +14,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 30 "$APP_URL/api/salud"
+      - run: |
+          for i in 1 2 3 4 5; do
+            curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 30 "${APP_URL%/}/api/salud"
+          done
         env:
           APP_URL: ${{ vars.APP_URL }}

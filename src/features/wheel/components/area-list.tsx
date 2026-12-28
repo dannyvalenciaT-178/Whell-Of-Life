@@ -1,6 +1,7 @@
 "use client";
 
 import { AreaIcon } from "@/components/wheel/area-icon";
+import { AreaName } from "@/components/wheel/area-name";
 import { ScoreScale } from "@/components/wheel/score-scale";
 import { t } from "@/i18n";
 import { cn } from "@/lib/cn";
@@ -40,7 +41,7 @@ export function AreaList({
             >
               <div className="flex items-center gap-3">
                 <AreaIcon area={area} className="size-8" />
-                <span className="font-medium">{area.name}</span>
+                <span className="font-medium"><AreaName>{area.name}</AreaName></span>
                 <span className="ml-auto text-sm font-semibold tabular-nums">
                   {score ?? <span className="font-normal text-muted">{t.wheel.unscored}</span>}
                 </span>

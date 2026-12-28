@@ -24,7 +24,7 @@ Si la contraseña tiene símbolos como `@`, `#`, `/` o `%`, en la URL van codifi
 
 Sin instalar PostgreSQL también se puede: `npm run db:local` levanta uno en el puerto 54329 mientras esté abierto. En `.env`, el puerto es entonces `54329` y la contraseña `postgres`.
 
-Para tener un administrador, regístrate y ejecuta:
+Si completas las variables `ADMIN_*` de `.env`, `db:migrate` crea también el primer administrador y muestra un enlace para su contraseña. Para ascender una cuenta que ya existe:
 
 ```bash
 npm run db:admin -- tu@correo.com

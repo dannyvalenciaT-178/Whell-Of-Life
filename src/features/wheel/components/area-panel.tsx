@@ -1,6 +1,7 @@
 "use client";
 
 import { AreaIcon } from "@/components/wheel/area-icon";
+import { AreaName } from "@/components/wheel/area-name";
 import { LayerSwatch } from "@/components/wheel/layer-swatch";
 import { t } from "@/i18n";
 import { LAYERS, type Area, type AreaScores, type Layer } from "../types";
@@ -17,7 +18,7 @@ export function AreaPanel({ area, scores, layer, onClear }: AreaPanelProps) {
     <section aria-label={area.name} className="rounded-xl bg-sunken p-4">
       <div className="flex items-center gap-3">
         <AreaIcon area={area} />
-        <h2 className="font-semibold">{area.name}</h2>
+        <h2 className="font-semibold"><AreaName>{area.name}</AreaName></h2>
       </div>
       <p className="mt-2 font-medium">{area.question}</p>
       <p className="mt-1 text-sm text-muted">{area.description}</p>

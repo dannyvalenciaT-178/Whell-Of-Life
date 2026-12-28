@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { AreaIcon } from "@/components/wheel/area-icon";
+import { AreaName } from "@/components/wheel/area-name";
 import { LayerSwatch } from "@/components/wheel/layer-swatch";
 import { ScoreScale } from "@/components/wheel/score-scale";
 import { t } from "@/i18n";
@@ -53,7 +54,7 @@ export function GuidedPanel({
         <div className="mt-2 flex items-center gap-3">
           <AreaIcon area={area} />
           <h2 ref={headingRef} tabIndex={-1} className="text-xl font-semibold outline-none">
-            {area.name}
+            <AreaName>{area.name}</AreaName>
           </h2>
         </div>
         <p className="mt-3 text-lg font-medium">{area.question}</p>
